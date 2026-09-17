@@ -1,6 +1,6 @@
-# Qt CNC HMI
+# SMS CNC Control System - Qt HMI
 
-Desktop operator panel for the STM32H755 CNC controller.
+Desktop operator panel for **SMS CNC Control System**, developed under **Surowiecki Motion Labs**.
 The application is written in C++ with Qt Widgets and communicates with the firmware through USB CDC exposed as a virtual COM port.
 
 ## Main Features
@@ -77,9 +77,7 @@ cmake --build build
 
 This HMI is designed to work with the firmware repository:
 
-```text
-stm32h755-cnc-firmware
-```
+[stm32h755-cnc-firmware](https://github.com/Surowiecki-Motion-Labs/stm32h755-cnc-firmware)
 
 ## Status
 
