@@ -11,3 +11,4 @@ function(add_hmi_test NAME SOURCE)
 endfunction()
 
 add_hmi_test(test_cncprotocol test_cncprotocol.cpp ${PROJECT_SOURCE_DIR}/cncprotocol.cpp)
+add_hmi_test(test_uistate test_uistate.cpp ${PROJECT_SOURCE_DIR}/uistate.cpp)
