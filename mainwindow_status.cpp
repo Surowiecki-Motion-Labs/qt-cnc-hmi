@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "uistate.h"
 #include "./ui_mainwindow.h"
 
 static  bool isJogProgramAck(const  QString &line )
@@ -256,97 +257,40 @@ void  MainWindow::updateProgramStatus(const  QString &state, const QString &coun
 
 void MainWindow::updateButtonsForState(const QString &state)
 {
-    const bool connected = m_serial->isOpen();
+    UiStateInputs in;
+    in.connected = m_serial->isOpen();
+    in.programState = state;
+    in.motionActive = m_lastBusy;
+    in.jogModeEnabled = m_jogModeEnabled;
+    in.jogSequenceActive = m_jogSequenceActive;
+    in.spindleRunning = m_spindleRunning;
+    in.programLoaded = m_programLoaded;
 
-     const bool motionActive = m_lastBusy;
-    const bool logicalRunning = (state == "RUNNING");
-    const bool logicalPaused  = (state == "PAUSED");
-    const bool logicalIdle    = (state == "IDLE");
+    const UiButtonState s = computeUiButtons(in);
 
-    const bool jogAllowedBase =
-        connected  &&
-        logicalIdle &&
-        !motionActive &&
-         !m_jogSequenceActive;
+    ui->pushButtonJog->setEnabled(s.jogButton);
+    ui->horizontalSliderFeedOverride->setEnabled(s.feedOverrideSlider);
 
-    const bool jogMotionAllowed =
-         connected &&
-        m_jogModeEnabled &&
-        logicalIdle &&
-        !motionActive &&
-        !m_jogSequenceActive;
+    ui->pushButtonLoadFile->setEnabled(s.loadFile);
+    ui->pushButtonClearProgramText->setEnabled(s.clearProgramText);
+    ui->pushButtonSendProgram->setEnabled(s.sendProgram);
+    ui->pushButtonRun->setEnabled(s.run);
+    ui->pushButtonPause->setEnabled(s.pause);
+    ui->pushButtonResume->setEnabled(s.resume);
+    ui->pushButtonStop->setEnabled(s.stop);
 
-    ui->pushButtonJog->setEnabled(jogAllowedBase);
-    ui->horizontalSliderFeedOverride->setEnabled(connected && !m_jogSequenceActive);
- 
-    if (m_jogModeEnabled) {
-          ui->pushButtonLoadFile->setEnabled(false);
-        ui->pushButtonClearProgramText->setEnabled(false);
-        ui->pushButtonSendProgram->setEnabled(false);
+    ui->pushButtonSendManual->setEnabled(s.manualCommand);
+    ui->lineEditManualCommand->setEnabled(s.manualCommand);
 
-        ui->pushButtonRun->setEnabled( false);
-        ui->pushButtonPause->setEnabled(false);
-        ui->pushButtonResume->setEnabled(false);
-        ui->pushButtonStop->setEnabled(false);
+    ui->pushButtonRefreshPorts->setEnabled(s.portControls);
+    ui->comboBoxPort->setEnabled(s.portControls);
 
-        ui->pushButtonSendManual-> setEnabled( false);
-         ui->lineEditManualCommand->setEnabled(false);
+    ui->horizontalSliderSpindleRpm->setEnabled(s.spindleSlider);
+    ui->pushButtonSpindleStart->setEnabled(s.spindleStart);
+    ui->pushButtonSpindleStop->setEnabled(s.spindleStop);
 
-        ui->pushButtonRefreshPorts->setEnabled(false);
-        ui->comboBoxPort->setEnabled(false);
-
-        ui->horizontalSliderSpindleRpm->setEnabled(false );
-        ui->pushButtonSpindleStart->setEnabled(false);
-        ui->pushButtonSpindleStop->setEnabled(false);
-
-        ui->groupBoxStepJog->setEnabled( jogMotionAllowed);
-        ui->groupBoxDirJog->setEnabled(jogMotionAllowed);
-         return;
-    }
-
-    ui->groupBoxStepJog->setEnabled(false );
-    ui->groupBoxDirJog->setEnabled(false);
-
-    ui->pushButtonLoadFile->setEnabled (connected && logicalIdle && !motionActive);
-    ui->pushButtonClearProgramText->setEnabled(connected && logicalIdle &&  !motionActive);
-    ui->pushButtonSendProgram->setEnabled(connected && logicalIdle && !motionActive && m_programLoaded);
-
-    ui->pushButtonRun->setEnabled(connected && logicalIdle &&  !motionActive && m_programLoaded);
-
-    ui->pushButtonPause-> setEnabled (
-        connected &&
-        (logicalRunning || motionActive)
-        );
-
-    ui->pushButtonStop->setEnabled(
-        connected &&
-        ( logicalRunning ||  logicalPaused || motionActive)
-        );
-
-    ui->pushButtonResume->setEnabled(
-        connected &&
-         logicalPaused &&
-        m_spindleRunning
-        );
-
-    ui->pushButtonSendManual->setEnabled(connected);
-    ui->lineEditManualCommand->setEnabled(connected);
-
-     ui->pushButtonRefreshPorts->setEnabled(!connected);
-    ui->comboBoxPort->setEnabled(!connected);
-
-    const bool spindleManualAllowed  =
-        connected && (logicalIdle || logicalPaused);
-
-    ui->horizontalSliderSpindleRpm->setEnabled(spindleManualAllowed);
-
-    ui->pushButtonSpindleStart->setEnabled(
-         spindleManualAllowed  && !m_spindleRunning
-        );
-
-     ui->pushButtonSpindleStop->setEnabled(
-        spindleManualAllowed &&  m_spindleRunning
-        );
+    ui->groupBoxStepJog->setEnabled(s.jogGroups);
+    ui->groupBoxDirJog->setEnabled(s.jogGroups);
 }
 
 void MainWindow::updateRtStatus(const QString &line)
