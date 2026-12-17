@@ -33,6 +33,7 @@ mainwindow_spindle.cpp      spindle control
 mainwindow_settings.cpp     settings dialog and persistent configuration
 cncprotocol.h/.cpp          pure STATUS/RTSTATUS parsing and calculations (unit tested)
 uistate.h/.cpp              pure button-state logic per machine state (unit tested)
+cmdscheduler.h/.cpp         non-blocking FIFO command scheduler with per-command delay (unit tested)
 hmiversion.h.in             version header template generated from CMake
 tests/                      Qt Test suites (CTest)
 ```

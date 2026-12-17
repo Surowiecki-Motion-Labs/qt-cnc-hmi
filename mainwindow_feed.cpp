@@ -16,10 +16,7 @@ void MainWindow::sendFeedOverride(int percent)
         percent = 150;
     }
 
-    m_pollingBlocked = true;
     sendLine(QString("FOVR:%1;").arg(percent));
-    sleepMs(5);
-    m_pollingBlocked =  false;
 }
 
 void MainWindow::sendPauseCommand()
@@ -29,10 +26,7 @@ void MainWindow::sendPauseCommand()
         return; 
     }
 
-    m_pollingBlocked  = true;
     sendLine("PAUSE;");
-    sleepMs(5 );
-    m_pollingBlocked = false;
 }
 
 void MainWindow::sendResumeCommand ()
@@ -42,10 +36,7 @@ void MainWindow::sendResumeCommand ()
         return;
     }
 
-    m_pollingBlocked  = true;
     sendLine("RESUME;");
-    sleepMs(5);
-    m_pollingBlocked = false;
 }
 
 void MainWindow::onFeedOverrideChanged( int value)

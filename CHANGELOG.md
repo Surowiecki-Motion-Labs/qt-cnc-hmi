@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Application version generated from CMake (`hmiversion.h`): shown in the window title,
   communication log and `QCoreApplication::applicationVersion()`.
 
+### Changed
+- Blocking `sleepMs()`/`processEvents()` sequences removed: program chunk upload, streaming
+  refill, spindle start/stop sequences and single commands now use the non-blocking
+  `CommandScheduler` (QTimer-based FIFO) so the UI is never re-entered while sending.
+  Polling (`STATUS`/`RTSTATUS`) pauses automatically while scheduled commands are pending.
+
 ### Fixed
 - ERROR state no longer locks the operator out: the STOP button is enabled in ERROR
   (STOP resets the failed program on the firmware side and returns the UI to IDLE).

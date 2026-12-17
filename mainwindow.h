@@ -8,6 +8,7 @@
 #include  <QStringList>
 
 #include "cncprotocol.h"
+#include "cmdscheduler.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -62,7 +63,6 @@ private slots:
     void openSettingsDialog();
 
 private:
-    void sleepMs(int ms);
     int calculateEffectiveSpindleRpm(int percent) const;
     int calculateJogFeedForDistanceUm(int distanceUm) const;
 
@@ -92,6 +92,7 @@ private:
     Ui::MainWindow *ui;
     QSerialPort *m_serial;
     QTimer *m_statusTimer;
+    CommandScheduler *m_txScheduler;
     QByteArray m_rxBuffer;
     int m_maxLogLines;
     int m_serialBaudRate;

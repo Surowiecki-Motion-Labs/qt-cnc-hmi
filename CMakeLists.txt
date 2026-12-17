@@ -25,6 +25,8 @@ set(PROJECT_SOURCES
         uistate.cpp
         uistate.h
         cncprotocol.h
+        cmdscheduler.cpp
+        cmdscheduler.h
         mainwindow.cpp
         mainwindow_feed.cpp
         mainwindow.h
