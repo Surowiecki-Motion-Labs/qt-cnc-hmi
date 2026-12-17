@@ -14,3 +14,6 @@ add_hmi_test(test_cncprotocol test_cncprotocol.cpp ${PROJECT_SOURCE_DIR}/cncprot
 add_hmi_test(test_uistate test_uistate.cpp ${PROJECT_SOURCE_DIR}/uistate.cpp)
 add_hmi_test(test_version test_version.cpp)
 target_include_directories(test_version PRIVATE ${CMAKE_BINARY_DIR})
+add_hmi_test(test_cmdscheduler test_cmdscheduler.cpp
+    ${PROJECT_SOURCE_DIR}/cmdscheduler.cpp
+    ${PROJECT_SOURCE_DIR}/cmdscheduler.h)
