@@ -1,24 +1,6 @@
 #include "mainwindow.h"
  #include "./ui_mainwindow.h"
 
-void MainWindow::sendSpindleRpm( int rpm)
-{
-    if ( !m_serial->isOpen()) {
-         appendLog("[APP] Port nie jest otwarty" );
-        return;
-    }
-
-    if (rpm > m_spindleMaxRpm) {
-        rpm = m_spindleMaxRpm ;
-    }
-
-    if (rpm < m_spindleMinRpm) {
-         rpm = m_spindleMinRpm;
-    }
-
-    sendLine(QString("GC:S%1;").arg(rpm));
-}
-
 void MainWindow::sendSpindleStart( )
 {
     if (!m_serial->isOpen()) {

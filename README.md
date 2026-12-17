@@ -95,6 +95,12 @@ ctest --test-dir build --output-on-failure
 GitHub Actions (`.github/workflows/ci.yml`) builds the HMI and runs `ctest` on Ubuntu 24.04
 with Qt 6 (`qt6-base-dev`, `qt6-serialport-dev`).
 
+### Code style
+
+New and refactored code follows `.clang-format` in the repository root
+(`clang-format -i <files>`). The HMI and test targets are built with `-Wall -Wextra`
+and must stay warning-free.
+
 ### Versioning
 
 The version lives in `CMakeLists.txt` (`project(HMI VERSION 1.1.0 ...)`), is generated into

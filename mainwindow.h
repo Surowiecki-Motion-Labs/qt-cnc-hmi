@@ -37,7 +37,6 @@ private slots:
     void sendResume();
     void sendStop();
 
-    void sendSpindleRpm(int rpm);
     void sendSpindleStart();
     void sendSpindleStop();
     void onSpindleRpmChanged(int value) ;
