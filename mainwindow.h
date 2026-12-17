@@ -7,6 +7,8 @@
 #include <QByteArray>
 #include  <QStringList>
 
+#include "cncprotocol.h"
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
@@ -63,7 +65,6 @@ private:
     void sleepMs(int ms);
     int calculateEffectiveSpindleRpm(int percent) const;
     int calculateJogFeedForDistanceUm(int distanceUm) const;
-    QString formatStepsToMmString(qint64 value);
 
     void loadSettings();
     void saveSettings() const;

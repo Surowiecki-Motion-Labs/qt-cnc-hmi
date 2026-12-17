@@ -65,17 +65,7 @@ void MainWindow::sendSpindleStop()
 
 int MainWindow::calculateEffectiveSpindleRpm(int percent)  const
 {
-    int rpm = (m_baseSpindleRpm *  percent) / 100 ;
-
-    if (rpm > m_spindleMaxRpm) {
-        rpm = m_spindleMaxRpm;
-    }
-
-     if (rpm > 0 && rpm < m_spindleMinRpm) {
-        rpm = m_spindleMinRpm;
-    }
-
-    return rpm;
+    return cnc::effectiveSpindleRpm(m_baseSpindleRpm, percent, m_spindleMinRpm, m_spindleMaxRpm);
 }
 
 void MainWindow::sendSpindleOverridePercent ( int percent)

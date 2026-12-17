@@ -1,0 +1,13 @@
+set(HMI_TEST_TARGETS "")
+
+function(add_hmi_test NAME SOURCE)
+    add_executable(${NAME} ${SOURCE} ${ARGN})
+    target_include_directories(${NAME} PRIVATE ${PROJECT_SOURCE_DIR})
+    target_link_libraries(${NAME} PRIVATE
+        Qt${QT_VERSION_MAJOR}::Core
+        Qt${QT_VERSION_MAJOR}::Test)
+    add_test(NAME ${NAME} COMMAND ${NAME})
+    list(APPEND HMI_TEST_TARGETS ${NAME})
+endfunction()
+
+add_hmi_test(test_cncprotocol test_cncprotocol.cpp ${PROJECT_SOURCE_DIR}/cncprotocol.cpp)

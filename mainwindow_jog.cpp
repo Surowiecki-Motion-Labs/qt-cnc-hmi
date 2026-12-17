@@ -8,23 +8,7 @@ static int absInt( int value)
 
 int MainWindow::calculateJogFeedForDistanceUm( int distanceUm) const
 {
-    int feedMmMin;
-
-    if (distanceUm < 1 ) {
-        distanceUm = 1;
-    }
-
-    feedMmMin =  (distanceUm * 60) /  100;
-
-    if (feedMmMin < 1) {
-        feedMmMin = 1;
-    }
-
-    if ( feedMmMin >  m_jogMaxFeedMmMin) {
-        feedMmMin = m_jogMaxFeedMmMin;
-    }
-
-    return feedMmMin;
+    return cnc::jogFeedMmMin(distanceUm, m_jogMaxFeedMmMin);
 }
 
 void MainWindow::toggleJogMode()
@@ -148,12 +132,7 @@ void MainWindow::sendJogCommand(int dx_um, int dy_um, int dz_um)
         return;
     }
 
-    jog_feed_mm_min = (jog_feed_mm_min * 100 + (m_lastFeedOverrideValue / 2)) /
-                      m_lastFeedOverrideValue;
-
-    if (jog_feed_mm_min < 1) {
-        jog_feed_mm_min = 1;
-    }
+    jog_feed_mm_min = cnc::adjustJogFeedForOverride(jog_feed_mm_min, m_lastFeedOverrideValue);
 
     QString motionCmd = "ADD:G1";
 
