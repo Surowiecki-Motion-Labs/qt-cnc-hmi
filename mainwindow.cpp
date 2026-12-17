@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
+#include "hmiversion.h"
 
 #include <QAction>
 #include <QCoreApplication>
@@ -43,6 +44,8 @@ MainWindow::MainWindow( QWidget *parent)
     , m_jogMaxFeedMmMin(100)
 { 
     ui->setupUi(this);
+    setWindowTitle(windowTitle() + QStringLiteral(" v") + QStringLiteral(HMI_VERSION_STRING));
+    appendLog(QStringLiteral("[APP] SML CNC HMI v") + QStringLiteral(HMI_VERSION_STRING));
 
     m_programLines.clear();
     m_nextProgramLineToSend = 0;
