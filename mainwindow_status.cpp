@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "uistate.h"
 #include "./ui_mainwindow.h"
 
 static  bool isJogProgramAck(const  QString &line )
@@ -49,27 +50,24 @@ void MainWindow::handleResponseLine(const QString  &line)
         return;
     }
 
-    if (line.startsWith("STATUS:" ) ) {
-        const QString payload = line.mid(QString("STATUS:" ).length()).trimmed();
-        const QString state = payload.section(' ', 0, 0).trimmed();
+    cnc::ProgramStatus programStatus;
+
+    if (cnc::parseProgramStatus(line, programStatus))
+    {
+        const QString state = programStatus.state;
         m_lastProgramState = state;
 
-        QString count;
-         QString index;
-        QString freeSlots;
+        const QString count = (programStatus.count >= 0)
+                                  ? QString::number(programStatus.count)
+                                  : QString();
+        const QString index = (programStatus.index >= 0)
+                                  ? QString::number(programStatus.index)
+                                  : QString();
+        const QString freeSlots = (programStatus.freeSlots >= 0)
+                                      ? QString::number(programStatus.freeSlots)
+                                      : QString();
 
-        const QStringList parts = payload.split( ' ', Qt::SkipEmptyParts);
-        for (const QString &part : parts) {
-            if (part.startsWith("COUNT=")) {
-                count = part.mid(QString( "COUNT=").length());
-            } else if (part.startsWith("INDEX=")) {
-                index =  part.mid(QString("INDEX=").length());
-            } else if (part.startsWith("FREE=")) {
-                freeSlots = part.mid(QString("FREE=").length());
-            }
-        }
-
-         updateProgramStatus( state, count, index + (freeSlots.isEmpty() ? "" :  (" | FREE=" + freeSlots)) );
+        updateProgramStatus(state, count, index + (freeSlots.isEmpty() ? "" : (" | FREE=" + freeSlots)));
         updateButtonsForState(state);
 
          if  ( m_jogSequenceActive &&  m_jogWaitingForIdle) {
@@ -94,35 +92,30 @@ void MainWindow::handleResponseLine(const QString  &line)
             }
         }
 
-        if (m_programStreamingActive  && !freeSlots.isEmpty( )) {
+        if (m_programStreamingActive && !freeSlots.isEmpty( )) {
             bool ok = false;
             const int freeValue = freeSlots.toInt(&ok);
 
             if (ok && freeValue >= m_streamRefillThreshold && m_nextProgramLineToSend < m_programLines.size()) {
-                m_pollingBlocked  = true;
-
                 int sent = 0;
-                 while (m_nextProgramLineToSend < m_programLines.size() &&
+                while (m_nextProgramLineToSend < m_programLines.size() &&
                        sent < m_streamChunkSize &&
                        sent < freeValue)
                 {
-                        sendLine("ADD:" + m_programLines[m_nextProgramLineToSend]);
+                    m_txScheduler->enqueue("ADD:" + m_programLines[m_nextProgramLineToSend],
+                                           m_programAddDelayMs);
                     m_nextProgramLineToSend++;
-                     sent++;
-                    sleepMs(m_programAddDelayMs);
+                    sent++;
                 }
-
-                m_pollingBlocked = false;
 
                 if (sent > 0) {
                     if (state == "IDLE" && !m_lastBusy) {
-                        sleepMs(10);
-                        sendLine("RUN;");
+                        m_txScheduler->enqueue(QStringLiteral("RUN;"), 0);
                         appendLog("[APP] Wznowiono streaming po opróżnieniu bufora STM32");
                     }
                     appendLog("[APP] Dosłano kolejną porcję: " + QString::number(sent) + " linii");
                 }
-              }
+            }
         }
 
          return;
@@ -259,244 +252,143 @@ void  MainWindow::updateProgramStatus(const  QString &state, const QString &coun
 
 void MainWindow::updateButtonsForState(const QString &state)
 {
-    const bool connected = m_serial->isOpen();
+    UiStateInputs in;
+    in.connected = m_serial->isOpen();
+    in.programState = state;
+    in.motionActive = m_lastBusy;
+    in.jogModeEnabled = m_jogModeEnabled;
+    in.jogSequenceActive = m_jogSequenceActive;
+    in.spindleRunning = m_spindleRunning;
+    in.programLoaded = m_programLoaded;
 
-     const bool motionActive = m_lastBusy;
-    const bool logicalRunning = (state == "RUNNING");
-    const bool logicalPaused  = (state == "PAUSED");
-    const bool logicalIdle    = (state == "IDLE");
+    const UiButtonState s = computeUiButtons(in);
 
-    const bool jogAllowedBase =
-        connected  &&
-        logicalIdle &&
-        !motionActive &&
-         !m_jogSequenceActive;
+    ui->pushButtonJog->setEnabled(s.jogButton);
+    ui->horizontalSliderFeedOverride->setEnabled(s.feedOverrideSlider);
 
-    const bool jogMotionAllowed =
-         connected &&
-        m_jogModeEnabled &&
-        logicalIdle &&
-        !motionActive &&
-        !m_jogSequenceActive;
+    ui->pushButtonLoadFile->setEnabled(s.loadFile);
+    ui->pushButtonClearProgramText->setEnabled(s.clearProgramText);
+    ui->pushButtonSendProgram->setEnabled(s.sendProgram);
+    ui->pushButtonRun->setEnabled(s.run);
+    ui->pushButtonPause->setEnabled(s.pause);
+    ui->pushButtonResume->setEnabled(s.resume);
+    ui->pushButtonStop->setEnabled(s.stop);
 
-    ui->pushButtonJog->setEnabled(jogAllowedBase);
-    ui->horizontalSliderFeedOverride->setEnabled(connected && !m_jogSequenceActive);
- 
-    if (m_jogModeEnabled) {
-          ui->pushButtonLoadFile->setEnabled(false);
-        ui->pushButtonClearProgramText->setEnabled(false);
-        ui->pushButtonSendProgram->setEnabled(false);
+    ui->pushButtonSendManual->setEnabled(s.manualCommand);
+    ui->lineEditManualCommand->setEnabled(s.manualCommand);
 
-        ui->pushButtonRun->setEnabled( false);
-        ui->pushButtonPause->setEnabled(false);
-        ui->pushButtonResume->setEnabled(false);
-        ui->pushButtonStop->setEnabled(false);
+    ui->pushButtonRefreshPorts->setEnabled(s.portControls);
+    ui->comboBoxPort->setEnabled(s.portControls);
 
-        ui->pushButtonSendManual-> setEnabled( false);
-         ui->lineEditManualCommand->setEnabled(false);
+    ui->horizontalSliderSpindleRpm->setEnabled(s.spindleSlider);
+    ui->pushButtonSpindleStart->setEnabled(s.spindleStart);
+    ui->pushButtonSpindleStop->setEnabled(s.spindleStop);
 
-        ui->pushButtonRefreshPorts->setEnabled(false);
-        ui->comboBoxPort->setEnabled(false);
+    ui->groupBoxStepJog->setEnabled(s.jogGroups);
+    ui->groupBoxDirJog->setEnabled(s.jogGroups);
+}
 
-        ui->horizontalSliderSpindleRpm->setEnabled(false );
-        ui->pushButtonSpindleStart->setEnabled(false);
-        ui->pushButtonSpindleStop->setEnabled(false);
-
-        ui->groupBoxStepJog->setEnabled( jogMotionAllowed);
-        ui->groupBoxDirJog->setEnabled(jogMotionAllowed);
-         return;
-    }
-
-    ui->groupBoxStepJog->setEnabled(false );
-    ui->groupBoxDirJog->setEnabled(false);
-
-    ui->pushButtonLoadFile->setEnabled (connected && logicalIdle && !motionActive);
-    ui->pushButtonClearProgramText->setEnabled(connected && logicalIdle &&  !motionActive);
-    ui->pushButtonSendProgram->setEnabled(connected && logicalIdle && !motionActive && m_programLoaded);
-
-    ui->pushButtonRun->setEnabled(connected && logicalIdle &&  !motionActive && m_programLoaded);
-
-    ui->pushButtonPause-> setEnabled (
-        connected &&
-        (logicalRunning || motionActive)
-        );
-
-    ui->pushButtonStop->setEnabled(
-        connected &&
-        ( logicalRunning ||  logicalPaused || motionActive)
-        );
-
-    ui->pushButtonResume->setEnabled(
-        connected &&
-         logicalPaused &&
-        m_spindleRunning
-        );
-
-    ui->pushButtonSendManual->setEnabled(connected);
-    ui->lineEditManualCommand->setEnabled(connected);
-
-     ui->pushButtonRefreshPorts->setEnabled(!connected);
-    ui->comboBoxPort->setEnabled(!connected);
-
-    const bool spindleManualAllowed  =
-        connected && (logicalIdle || logicalPaused);
-
-    ui->horizontalSliderSpindleRpm->setEnabled(spindleManualAllowed);
-
-    ui->pushButtonSpindleStart->setEnabled(
-         spindleManualAllowed  && !m_spindleRunning
-        );
-
-     ui->pushButtonSpindleStop->setEnabled(
-        spindleManualAllowed &&  m_spindleRunning
-        );
-} 
-
- void MainWindow::updateRtStatus(const QString &line)
+void MainWindow::updateRtStatus(const QString &line)
 {
-    const QString payload = line.mid(QString("RTSTATUS:").length()).trimmed();
-    const QStringList fields = payload.split(';', Qt::SkipEmptyParts);
+    cnc::RtStatus rt;
 
-     int rtSpindleOn = -1 ;
-    int rtSpindleBaseRpm = -1;
-    int rtSpindleEffectiveRpm =  -1;
-     int rtSpindleOverridePercent = -1 ;
+    if (!cnc::parseRtStatus(line, rt))
+    {
+        return;
+    }
 
-    int rtFeedBase = -1;
-    int rtFeedEffective = -1;
-      int rtFeedOverridePercent = -1 ;
-  
-    for (const QString &field : fields) { 
-        const QString key = field.section('=', 0, 0).trimmed() ;
-        const QString value  = field.section('=', 1).trimmed();
- 
-        if (key == "XU") {
-            ui->labelXValue->setText(formatStepsToMmString(value.toLongLong()));
-        } else if (key == "YU" ) {
-            ui->labelYValue->setText(formatStepsToMmString(value.toLongLong()));
-        } else if (key == "ZU") {
-              ui->labelZValue->setText(formatStepsToMmString(value.toLongLong()));
-        } else if (key == "BUSY" ) {
-            ui->labelBusyValue->setText(value);
-               m_lastBusy = (value == "1");
-         }  else if  (key == "ALARM" ) {
-            ui->labelAlarmValue->setText(value);
-         } else if (key == "ESTOP") {
-             ui->labelEstopValue->setText(value);
-        } else if (key == "HX") {
-            ui->labelHomedXValue->setText(value );
-         }  else if (key == "HY") {
-             ui->labelHomedYValue->setText(value);
-         } else if (key == "HZ") {
-            ui->labelHomedZValue->setText(value);
-        } else if (key == "ALL" ) {
-             ui->labelAllHomedValue->setText(value);
-        } else if  (key == "SPON") {
-            rtSpindleOn = value.toInt();
-        } else if (key == "SBRPM") {
-            rtSpindleBaseRpm = value.toInt();
-         } else if  (key == "SERPM") {
-            rtSpindleEffectiveRpm = value.toInt( );
-        } else if (key == "SOVR") {
-             rtSpindleOverridePercent = value.toInt();
-        } else if (key == "BF") {
-            rtFeedBase = value.toInt( );
-        } else if  (key == "EF" ) {
-             rtFeedEffective = value.toInt();
-        } else if (key == "FOVR") {
-            rtFeedOverridePercent = value.toInt();
+    ui->labelXValue->setText(cnc::formatUmAsMm(rt.xUm));
+    ui->labelYValue->setText(cnc::formatUmAsMm(rt.yUm));
+    ui->labelZValue->setText(cnc::formatUmAsMm(rt.zUm));
+
+    ui->labelBusyValue->setText(QString::number(rt.busy));
+    m_lastBusy = (rt.busy != 0);
+    ui->labelAlarmValue->setText(QString::number(rt.alarm));
+    ui->labelEstopValue->setText(QString::number(rt.estop));
+    ui->labelHomedXValue->setText(QString::number(rt.homedX));
+    ui->labelHomedYValue->setText(QString::number(rt.homedY));
+    ui->labelHomedZValue->setText(QString::number(rt.homedZ));
+    ui->labelAllHomedValue->setText(QString::number(rt.allHomed));
+
+    if (rt.hasSpindleOn)
+    {
+        m_spindleRunning = (rt.spindleOn != 0);
+    }
+
+    if (rt.hasSpindleBaseRpm && rt.spindleBaseRpm > 0)
+    {
+        syncSpindleBaseFromRt(rt.spindleBaseRpm);
+    }
+
+    if (rt.hasSpindleOverridePercent && rt.spindleOverridePercent > 0)
+    {
+        m_lastSpindleOverrideValue = rt.spindleOverridePercent;
+    }
+
+    if (rt.hasFeedOverridePercent)
+    {
+        m_lastFeedOverrideValue = rt.feedOverridePercent;
+    }
+
+    if (rt.hasFeedOverridePercent)
+    {
+        if (rt.feedOverridePercent == 0)
+        {
+            ui->labelFeedOverrideValue->setText("HOLD");
         }
-     }
-
-    if (rtSpindleOn >= 0) {
-        m_spindleRunning = ( rtSpindleOn != 0);
+        else if (rt.hasFeedEffective)
+        {
+            ui->labelFeedOverrideValue->setText(
+                QString("%1% | %2").arg(rt.feedOverridePercent).arg(rt.feedEffective));
+        }
+        else
+        {
+            ui->labelFeedOverrideValue->setText(
+                QString("%1%").arg(rt.feedOverridePercent));
+        }
     }
 
-    if (rtSpindleBaseRpm > 0) {
-         syncSpindleBaseFromRt(rtSpindleBaseRpm );
-    }
-
-    if (rtSpindleOverridePercent > 0) {
-        m_lastSpindleOverrideValue = rtSpindleOverridePercent;
-     }
- 
-    if (rtFeedOverridePercent >= 0 ) { 
-        m_lastFeedOverrideValue = rtFeedOverridePercent;
-    }
- 
-    if (rtFeedOverridePercent == 0) {
-        ui->labelFeedOverrideValue->setText(  "HOLD");
-    } else if (rtFeedOverridePercent > 0 && rtFeedEffective >= 0) {
-        ui->labelFeedOverrideValue->setText(
-             QString("%1% | %2")
-                .arg(rtFeedOverridePercent)
-                .arg(rtFeedEffective )
-            );
-     } else if (rtFeedOverridePercent > 0) {
-        ui->labelFeedOverrideValue->setText(
-            QString("%1%").arg(rtFeedOverridePercent)
-            );
-    }
-
-    if (rtSpindleOverridePercent > 0 &&  rtSpindleEffectiveRpm >= 0) {
+    if (rt.hasSpindleOverridePercent && rt.hasSpindleEffectiveRpm && rt.spindleOverridePercent > 0)
+    {
         ui->labelSpindleRpmValue->setText(
-             QString("%1% | %2 RPM")
-                .arg(rtSpindleOverridePercent)
-                .arg(rtSpindleEffectiveRpm )
-            );
-    } else if (rtSpindleEffectiveRpm >= 0) {
+            QString("%1% | %2 RPM").arg(rt.spindleOverridePercent).arg(rt.spindleEffectiveRpm));
+    }
+    else if (rt.hasSpindleEffectiveRpm)
+    {
+        ui->labelSpindleRpmValue->setText(QString("%1 RPM").arg(rt.spindleEffectiveRpm));
+    }
+    else
+    {
         ui->labelSpindleRpmValue->setText(
-            QString("%1 RPM").arg(rtSpindleEffectiveRpm)
-            );
-     } else {
-         ui->labelSpindleRpmValue->setText(
-            QString ("%1% | %2 RPM")
+            QString("%1% | %2 RPM")
                 .arg(m_lastSpindleOverrideValue)
-                .arg(calculateEffectiveSpindleRpm(m_lastSpindleOverrideValue))
-            );
+                .arg(calculateEffectiveSpindleRpm(m_lastSpindleOverrideValue)));
     }
 
-    if (rtSpindleOverridePercent >= 0) {
-         ui->horizontalSliderSpindleRpm->blockSignals(true);
-        ui->horizontalSliderSpindleRpm-> setValue(rtSpindleOverridePercent);
+    if (rt.hasSpindleOverridePercent)
+    {
+        ui->horizontalSliderSpindleRpm->blockSignals(true);
+        ui->horizontalSliderSpindleRpm->setValue(rt.spindleOverridePercent);
         ui->horizontalSliderSpindleRpm->blockSignals(false);
     }
- 
-    if  (rtFeedOverridePercent >= 0) {
-          ui->horizontalSliderFeedOverride->blockSignals(true);
-          ui->horizontalSliderFeedOverride->setValue(rtFeedOverridePercent);
-          ui->horizontalSliderFeedOverride-> blockSignals(false);
+
+    if (rt.hasFeedOverridePercent)
+    {
+        ui->horizontalSliderFeedOverride->blockSignals(true);
+        ui->horizontalSliderFeedOverride->setValue(rt.feedOverridePercent);
+        ui->horizontalSliderFeedOverride->blockSignals(false);
     }
 
-    Q_UNUSED(rtFeedBase);
+    Q_UNUSED(rt.feedBase);
 
-     updateButtonsForState(m_lastProgramState );
+    updateButtonsForState(m_lastProgramState);
 
     if (m_programStreamingActive &&
         m_lastProgramState == "IDLE" &&
         !m_lastBusy &&
         m_nextProgramLineToSend >= m_programLines.size())
     {
-         m_programStreamingActive = false;
-         appendLog ("[APP] Program zakończony");
+        m_programStreamingActive = false;
+        appendLog("[APP] Program zakończony");
     }
-}
-
-QString MainWindow::formatStepsToMmString (qint64 value)
-{
-    const bool negative =  (value < 0);
-    qint64 absValue = negative ? -value : value;
-
-    qint64 mm = absValue / 1000;
-    qint64  um = absValue % 1000;
-
-    QString text = QString("%1.%2")
-                       .arg(mm )
-                       .arg(um, 3, 10, QChar('0'));
-
-    if  (negative) {
-        text.prepend('-' );
-    }
-
-    return text ;
 }

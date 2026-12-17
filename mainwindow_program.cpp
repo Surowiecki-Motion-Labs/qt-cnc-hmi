@@ -68,26 +68,23 @@ void MainWindow::sendProgram()
         return;
     }
 
-    m_pollingBlocked = true;
+    m_txScheduler->clear();
     m_programStreamingActive = false;
     m_nextProgramLineToSend = 0;
 
-    sendLine("CLEAR;");
-    sleepMs(20);
+    m_txScheduler->enqueue(QStringLiteral("CLEAR;"), 20);
 
-    int sent = 0;
+    int queued = 0;
     while (m_nextProgramLineToSend < m_programLines.size() &&
-           sent < m_initialProgramChunkSize)
+           queued < m_initialProgramChunkSize)
     {
-        sendLine("ADD:" + m_programLines[m_nextProgramLineToSend]);
+        m_txScheduler->enqueue("ADD:" + m_programLines[m_nextProgramLineToSend],
+                               m_programAddDelayMs);
         m_nextProgramLineToSend++;
-        sent++;
-        sleepMs(m_programAddDelayMs);
+        queued++;
     }
 
-    m_pollingBlocked = false;
-
-    appendLog("[APP]  Załadowano pierwszą porcję programu: " + QString::number(sent) + " linii");
+    appendLog("[APP]  Załadowano pierwszą porcję programu: " + QString::number(queued) + " linii");
     appendLog("[APP] Pozostało do późniejszego dosłania: " +
               QString::number(m_programLines.size() - m_nextProgramLineToSend));
 }
@@ -99,10 +96,7 @@ void MainWindow::sendRun()
         return;
     }
 
-     m_pollingBlocked = true;
     sendLine("RUN;");
-    sleepMs(20);
-    m_pollingBlocked = false;
 
     if (m_programLoaded) {
         m_programStreamingActive = true;
@@ -112,14 +106,11 @@ void MainWindow::sendRun()
 void MainWindow::sendPause()
 {
     if (!m_serial->isOpen()) {
-         appendLog("[APP] Port nie  jest otwarty");
+        appendLog("[APP] Port nie jest otwarty");
         return;
     }
 
-    m_pollingBlocked = true;
     sendLine("PAUSE;");
-    sleepMs(5);
-    m_pollingBlocked = false;
 }
 
 void MainWindow::sendResume()
@@ -134,22 +125,16 @@ void MainWindow::sendResume()
         return;
     }
 
-    m_pollingBlocked =  true ;
-    sendLine("RESUME;");  
-    sleepMs( 5);
-     m_pollingBlocked = false ;
+    sendLine("RESUME;");
 }
-
 
 void MainWindow::sendStop()
 {
-    m_pollingBlocked = true;
-     sendLine("STOP;");
-    sleepMs(5);
-    m_pollingBlocked  = false;
+    m_txScheduler->clear();
+    sendLine("STOP;");
 
-     m_programStreamingActive = false;
-    m_spindleRunning =  false ;
+    m_programStreamingActive = false;
+    m_spindleRunning = false;
     m_lastBusy = false;
     m_lastProgramState = "IDLE";
 }

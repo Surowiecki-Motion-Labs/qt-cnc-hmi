@@ -1,0 +1,10 @@
+#ifndef HMIVERSION_H
+#define HMIVERSION_H
+
+/* Generated from the CMake project version - keep in sync with CHANGELOG.md / git tags. */
+#define HMI_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define HMI_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define HMI_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define HMI_VERSION_STRING "@PROJECT_VERSION@"
+
+#endif /* HMIVERSION_H */

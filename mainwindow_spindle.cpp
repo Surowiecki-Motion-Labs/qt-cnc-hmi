@@ -1,27 +1,6 @@
 #include "mainwindow.h"
  #include "./ui_mainwindow.h"
 
-void MainWindow::sendSpindleRpm( int rpm)
-{
-    if ( !m_serial->isOpen()) {
-         appendLog("[APP] Port nie jest otwarty" );
-        return;
-    }
-
-    if (rpm > m_spindleMaxRpm) {
-        rpm = m_spindleMaxRpm ;
-    }
-
-    if (rpm < m_spindleMinRpm) {
-         rpm = m_spindleMinRpm;
-    }
-
-    m_pollingBlocked = true;
-    sendLine(QString("GC:S%1;").arg(rpm));
-    sleepMs(5);
-     m_pollingBlocked  = false ;
-}
-
 void MainWindow::sendSpindleStart( )
 {
     if (!m_serial->isOpen()) {
@@ -29,18 +8,9 @@ void MainWindow::sendSpindleStart( )
         return;
     }
 
-     m_pollingBlocked = true ;
-
-    sendLine(QString("GC:S%1;").arg(m_baseSpindleRpm)) ;
-    sleepMs(5);
-
-    sendLine(QString("SOVR:%1;").arg(m_lastSpindleOverrideValue));
-     sleepMs(5);
-
-    sendLine("GC:M3;") ;
-    sleepMs(5);
-
-    m_pollingBlocked = false ;
+    m_txScheduler->enqueue(QString("GC:S%1;").arg(m_baseSpindleRpm), 5);
+    m_txScheduler->enqueue(QString("SOVR:%1;").arg(m_lastSpindleOverrideValue), 5);
+    m_txScheduler->enqueue(QStringLiteral("GC:M3;"), 0);
 }
 
 void MainWindow::sendSpindleStop()
@@ -50,32 +20,16 @@ void MainWindow::sendSpindleStop()
         return;
     }
 
-     m_pollingBlocked = true;
-
     if (m_lastProgramState == "RUNNING") {
-        sendLine("PAUSE;");
-        sleepMs(20);
+        m_txScheduler->enqueue(QStringLiteral("PAUSE;"), 20);
     }
 
-    sendLine("GC:M5;") ;
-     sleepMs(10 );
-
-    m_pollingBlocked = false;
+    m_txScheduler->enqueue(QStringLiteral("GC:M5;"), 0);
 }
 
 int MainWindow::calculateEffectiveSpindleRpm(int percent)  const
 {
-    int rpm = (m_baseSpindleRpm *  percent) / 100 ;
-
-    if (rpm > m_spindleMaxRpm) {
-        rpm = m_spindleMaxRpm;
-    }
-
-     if (rpm > 0 && rpm < m_spindleMinRpm) {
-        rpm = m_spindleMinRpm;
-    }
-
-    return rpm;
+    return cnc::effectiveSpindleRpm(m_baseSpindleRpm, percent, m_spindleMinRpm, m_spindleMaxRpm);
 }
 
 void MainWindow::sendSpindleOverridePercent ( int percent)
@@ -93,10 +47,7 @@ void MainWindow::sendSpindleOverridePercent ( int percent)
         percent = 150;
     }
 
-    m_pollingBlocked = true;
-    sendLine(QString("SOVR:%1;").arg(percent)) ;
-     sleepMs(5);
-    m_pollingBlocked = false ;
+    sendLine(QString("SOVR:%1;").arg(percent));
 }
 
 void MainWindow::syncSpindleBaseFromRt(int rpm)

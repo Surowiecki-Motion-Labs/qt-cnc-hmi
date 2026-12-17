@@ -1,25 +1,16 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
+#include "cmdscheduler.h"
+#include "hmiversion.h"
 
 #include <QAction>
-#include <QCoreApplication>
-#include <QElapsedTimer>
-
-void MainWindow::sleepMs( int ms)
-{
-    QElapsedTimer  timer;
-     timer.start();
-
-    while (timer.elapsed() <  ms) {
-         QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
-    }
-}
 
 MainWindow::MainWindow( QWidget *parent)
     : QMainWindow(parent)
     , ui(new  Ui::MainWindow)
     , m_serial(new QSerialPort(this))
     , m_statusTimer(new QTimer(this))
+    , m_txScheduler(new CommandScheduler(this))
     ,  m_maxLogLines(0)
     , m_serialBaudRate(115200)
     , m_statusPollIntervalMs( 100)
@@ -28,12 +19,12 @@ MainWindow::MainWindow( QWidget *parent)
     , m_streamRefillThreshold(16)
     , m_programAddDelayMs(8)
     , m_lastFeedOverrideValue(100)
+    , m_lastBusy(false)
     , m_baseSpindleRpm(12000)
     , m_spindleMinRpm(1000)
     , m_spindleMaxRpm( 24000)
     , m_lastSpindleOverrideValue(100)
     , m_spindleRunning(false)
-    , m_lastBusy(false)
     , m_jogModeEnabled(false)
     ,  m_jogSequenceActive(false)
     , m_jogWaitingForIdle(false)
@@ -43,6 +34,8 @@ MainWindow::MainWindow( QWidget *parent)
     , m_jogMaxFeedMmMin(100)
 { 
     ui->setupUi(this);
+    setWindowTitle(windowTitle() + QStringLiteral(" v") + QStringLiteral(HMI_VERSION_STRING));
+    appendLog(QStringLiteral("[APP] SML CNC HMI v") + QStringLiteral(HMI_VERSION_STRING));
 
     m_programLines.clear();
     m_nextProgramLineToSend = 0;
@@ -115,6 +108,8 @@ MainWindow::MainWindow( QWidget *parent)
             this,  &MainWindow::onSerialReadyRead);
     connect(m_statusTimer, &QTimer::timeout,
             this, &MainWindow::pollStatus);
+    connect(m_txScheduler, &CommandScheduler::commandReady,
+            this, [this](const QString &line) { sendLine(line); });
     connect(ui->horizontalSliderFeedOverride, &QSlider::valueChanged,
             this, &MainWindow::onFeedOverrideChanged);
 

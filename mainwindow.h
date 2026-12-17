@@ -7,6 +7,9 @@
 #include <QByteArray>
 #include  <QStringList>
 
+#include "cncprotocol.h"
+#include "cmdscheduler.h"
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
@@ -34,7 +37,6 @@ private slots:
     void sendResume();
     void sendStop();
 
-    void sendSpindleRpm(int rpm);
     void sendSpindleStart();
     void sendSpindleStop();
     void onSpindleRpmChanged(int value) ;
@@ -60,10 +62,8 @@ private slots:
     void openSettingsDialog();
 
 private:
-    void sleepMs(int ms);
     int calculateEffectiveSpindleRpm(int percent) const;
     int calculateJogFeedForDistanceUm(int distanceUm) const;
-    QString formatStepsToMmString(qint64 value);
 
     void loadSettings();
     void saveSettings() const;
@@ -91,6 +91,7 @@ private:
     Ui::MainWindow *ui;
     QSerialPort *m_serial;
     QTimer *m_statusTimer;
+    CommandScheduler *m_txScheduler;
     QByteArray m_rxBuffer;
     int m_maxLogLines;
     int m_serialBaudRate;

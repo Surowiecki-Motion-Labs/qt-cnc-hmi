@@ -26,11 +26,16 @@ mainwindow.h                MainWindow declaration and application state
 mainwindow.cpp              construction, initialization and signal wiring
 mainwindow_serial.cpp       COM port handling and text command transport
 mainwindow_program.cpp      G-code file loading and program control
-mainwindow_status.cpp       STATUS/RTSTATUS parsing and UI updates
+mainwindow_status.cpp       STATUS/RTSTATUS response handling and UI updates
 mainwindow_jog.cpp          Jog mode logic
 mainwindow_feed.cpp         feed override handling
 mainwindow_spindle.cpp      spindle control
 mainwindow_settings.cpp     settings dialog and persistent configuration
+cncprotocol.h/.cpp          pure STATUS/RTSTATUS parsing and calculations (unit tested)
+uistate.h/.cpp              pure button-state logic per machine state (unit tested)
+cmdscheduler.h/.cpp         non-blocking FIFO command scheduler with per-command delay (unit tested)
+hmiversion.h.in             version header template generated from CMake
+tests/                      Qt Test suites (CTest)
 ```
 
 ## Communication Model
@@ -48,7 +53,11 @@ ADD:G90;
 RUN;
 STATUS;
 RTSTATUS;
+VER;
 ```
+
+`RTSTATUS` responses may carry extra fields (e.g. `VER=1.1.0` reported by firmware 1.1.0);
+unknown keys are ignored by the HMI parser.
 
 ## Program Streaming
 
@@ -72,6 +81,31 @@ Example build:
 cmake -S . -B build
 cmake --build build
 ```
+
+### Tests
+
+Tests are built by default (`BUILD_TESTING=ON`) and use Qt Test + CTest:
+
+```powershell
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) builds the HMI and runs `ctest` on Ubuntu 24.04
+with Qt 6 (`qt6-base-dev`, `qt6-serialport-dev`).
+
+### Code style
+
+New and refactored code follows `.clang-format` in the repository root
+(`clang-format -i <files>`). The HMI and test targets are built with `-Wall -Wextra`
+and must stay warning-free.
+
+### Versioning
+
+The version lives in `CMakeLists.txt` (`project(HMI VERSION 1.1.0 ...)`), is generated into
+`hmiversion.h` and shown in the window title and communication log.
+See [CHANGELOG.md](CHANGELOG.md); HMI 1.1.0 is meant to be used with firmware 1.1.0.
 
 ## Related Repository
 

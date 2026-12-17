@@ -36,6 +36,7 @@ void MainWindow::connectOrDisconnect()
 {
     if  (m_serial->isOpen()) {
         m_statusTimer->stop( ) ;
+        m_txScheduler->clear();
         m_serial->close();
          updateConnectionUi(false) ;
         appendLog("[APP] Rozłączono");
@@ -96,10 +97,7 @@ void MainWindow::sendManualCommand()
           line = "ADD:" + line;
     }
 
-    m_pollingBlocked =   true;
-    sendLine(line) ;
-    sleepMs(1);
-    m_pollingBlocked = false;
+    sendLine(line);
 
     ui->lineEditManualCommand-> clear() ;
 }
@@ -107,7 +105,7 @@ void MainWindow::sendManualCommand()
 
 void MainWindow::pollStatus()
 {
-    if ( !m_serial->isOpen() || m_pollingBlocked) {
+    if ( !m_serial->isOpen() || m_pollingBlocked || !m_txScheduler->isEmpty()) {
         return ;
     }
 
