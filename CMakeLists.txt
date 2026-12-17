@@ -17,6 +17,8 @@ include(CTest)
 set(PROJECT_SOURCES
         main.cpp
         cncprotocol.cpp
+        uistate.cpp
+        uistate.h
         cncprotocol.h
         mainwindow.cpp
         mainwindow_feed.cpp
