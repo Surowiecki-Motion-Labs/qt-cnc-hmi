@@ -92,35 +92,30 @@ void MainWindow::handleResponseLine(const QString  &line)
             }
         }
 
-        if (m_programStreamingActive  && !freeSlots.isEmpty( )) {
+        if (m_programStreamingActive && !freeSlots.isEmpty( )) {
             bool ok = false;
             const int freeValue = freeSlots.toInt(&ok);
 
             if (ok && freeValue >= m_streamRefillThreshold && m_nextProgramLineToSend < m_programLines.size()) {
-                m_pollingBlocked  = true;
-
                 int sent = 0;
-                 while (m_nextProgramLineToSend < m_programLines.size() &&
+                while (m_nextProgramLineToSend < m_programLines.size() &&
                        sent < m_streamChunkSize &&
                        sent < freeValue)
                 {
-                        sendLine("ADD:" + m_programLines[m_nextProgramLineToSend]);
+                    m_txScheduler->enqueue("ADD:" + m_programLines[m_nextProgramLineToSend],
+                                           m_programAddDelayMs);
                     m_nextProgramLineToSend++;
-                     sent++;
-                    sleepMs(m_programAddDelayMs);
+                    sent++;
                 }
-
-                m_pollingBlocked = false;
 
                 if (sent > 0) {
                     if (state == "IDLE" && !m_lastBusy) {
-                        sleepMs(10);
-                        sendLine("RUN;");
+                        m_txScheduler->enqueue(QStringLiteral("RUN;"), 0);
                         appendLog("[APP] Wznowiono streaming po opróżnieniu bufora STM32");
                     }
                     appendLog("[APP] Dosłano kolejną porcję: " + QString::number(sent) + " linii");
                 }
-              }
+            }
         }
 
          return;

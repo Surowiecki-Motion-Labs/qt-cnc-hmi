@@ -153,6 +153,7 @@ void MainWindow::sendJogCommand(int dx_um, int dy_um, int dz_um)
     m_programStreamingActive = false;
     m_nextProgramLineToSend = 0;
 
+    m_txScheduler->clear();
     m_pollingBlocked = true;
     m_statusTimer->stop();
 

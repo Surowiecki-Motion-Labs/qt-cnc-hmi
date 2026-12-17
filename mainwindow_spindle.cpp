@@ -16,10 +16,7 @@ void MainWindow::sendSpindleRpm( int rpm)
          rpm = m_spindleMinRpm;
     }
 
-    m_pollingBlocked = true;
     sendLine(QString("GC:S%1;").arg(rpm));
-    sleepMs(5);
-     m_pollingBlocked  = false ;
 }
 
 void MainWindow::sendSpindleStart( )
@@ -29,18 +26,9 @@ void MainWindow::sendSpindleStart( )
         return;
     }
 
-     m_pollingBlocked = true ;
-
-    sendLine(QString("GC:S%1;").arg(m_baseSpindleRpm)) ;
-    sleepMs(5);
-
-    sendLine(QString("SOVR:%1;").arg(m_lastSpindleOverrideValue));
-     sleepMs(5);
-
-    sendLine("GC:M3;") ;
-    sleepMs(5);
-
-    m_pollingBlocked = false ;
+    m_txScheduler->enqueue(QString("GC:S%1;").arg(m_baseSpindleRpm), 5);
+    m_txScheduler->enqueue(QString("SOVR:%1;").arg(m_lastSpindleOverrideValue), 5);
+    m_txScheduler->enqueue(QStringLiteral("GC:M3;"), 0);
 }
 
 void MainWindow::sendSpindleStop()
@@ -50,17 +38,11 @@ void MainWindow::sendSpindleStop()
         return;
     }
 
-     m_pollingBlocked = true;
-
     if (m_lastProgramState == "RUNNING") {
-        sendLine("PAUSE;");
-        sleepMs(20);
+        m_txScheduler->enqueue(QStringLiteral("PAUSE;"), 20);
     }
 
-    sendLine("GC:M5;") ;
-     sleepMs(10 );
-
-    m_pollingBlocked = false;
+    m_txScheduler->enqueue(QStringLiteral("GC:M5;"), 0);
 }
 
 int MainWindow::calculateEffectiveSpindleRpm(int percent)  const
@@ -83,10 +65,7 @@ void MainWindow::sendSpindleOverridePercent ( int percent)
         percent = 150;
     }
 
-    m_pollingBlocked = true;
-    sendLine(QString("SOVR:%1;").arg(percent)) ;
-     sleepMs(5);
-    m_pollingBlocked = false ;
+    sendLine(QString("SOVR:%1;").arg(percent));
 }
 
 void MainWindow::syncSpindleBaseFromRt(int rpm)
