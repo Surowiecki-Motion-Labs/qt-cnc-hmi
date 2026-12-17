@@ -4,7 +4,6 @@
 #include "hmiversion.h"
 
 #include <QAction>
-#include <QCoreApplication>
 
 MainWindow::MainWindow( QWidget *parent)
     : QMainWindow(parent)
@@ -20,12 +19,12 @@ MainWindow::MainWindow( QWidget *parent)
     , m_streamRefillThreshold(16)
     , m_programAddDelayMs(8)
     , m_lastFeedOverrideValue(100)
+    , m_lastBusy(false)
     , m_baseSpindleRpm(12000)
     , m_spindleMinRpm(1000)
     , m_spindleMaxRpm( 24000)
     , m_lastSpindleOverrideValue(100)
     , m_spindleRunning(false)
-    , m_lastBusy(false)
     , m_jogModeEnabled(false)
     ,  m_jogSequenceActive(false)
     , m_jogWaitingForIdle(false)

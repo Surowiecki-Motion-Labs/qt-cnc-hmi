@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   communication log and `QCoreApplication::applicationVersion()`.
 
 ### Changed
+- Code cleanup: removed dead `sendSpindleRpm()` (unused; spindle RPM is set via the
+  spindle start sequence), fixed member initialization order warning, enabled
+  `-Wall -Wextra` for the HMI and test targets (clean build), added `.clang-format`
+  for new/refactored code.
 - Blocking `sleepMs()`/`processEvents()` sequences removed: program chunk upload, streaming
   refill, spindle start/stop sequences and single commands now use the non-blocking
   `CommandScheduler` (QTimer-based FIFO) so the UI is never re-entered while sending.

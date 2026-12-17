@@ -63,6 +63,10 @@ target_link_libraries(HMI PRIVATE
 
 target_include_directories(HMI PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(HMI PRIVATE -Wall -Wextra)
+endif()
+
 if(${QT_VERSION} VERSION_LESS 6.1.0)
   set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.HMI)
 endif()
