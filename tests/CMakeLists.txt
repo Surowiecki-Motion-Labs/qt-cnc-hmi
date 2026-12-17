@@ -12,3 +12,5 @@ endfunction()
 
 add_hmi_test(test_cncprotocol test_cncprotocol.cpp ${PROJECT_SOURCE_DIR}/cncprotocol.cpp)
 add_hmi_test(test_uistate test_uistate.cpp ${PROJECT_SOURCE_DIR}/uistate.cpp)
+add_hmi_test(test_version test_version.cpp)
+target_include_directories(test_version PRIVATE ${CMAKE_BINARY_DIR})

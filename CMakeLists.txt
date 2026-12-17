@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(HMI VERSION 0.1 LANGUAGES CXX)
+project(HMI VERSION 1.1.0 LANGUAGES CXX)
+
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/hmiversion.h.in
+    ${CMAKE_CURRENT_BINARY_DIR}/hmiversion.h
+    @ONLY)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -53,6 +58,8 @@ target_link_libraries(HMI PRIVATE
     Qt${QT_VERSION_MAJOR}::Widgets
     Qt${QT_VERSION_MAJOR}::SerialPort
 )
+
+target_include_directories(HMI PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
 if(${QT_VERSION} VERSION_LESS 6.1.0)
   set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.HMI)
