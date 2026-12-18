@@ -20,3 +20,11 @@ target_include_directories(test_version PRIVATE ${CMAKE_BINARY_DIR})
 add_hmi_test(test_cmdscheduler test_cmdscheduler.cpp
     ${PROJECT_SOURCE_DIR}/cmdscheduler.cpp
     ${PROJECT_SOURCE_DIR}/cmdscheduler.h)
+add_hmi_test(test_programstreamer test_programstreamer.cpp
+    ${PROJECT_SOURCE_DIR}/programstreamer.cpp
+    ${PROJECT_SOURCE_DIR}/programstreamer.h
+    ${PROJECT_SOURCE_DIR}/cncprotocol.cpp)
+add_hmi_test(test_streamthroughput test_streamthroughput.cpp
+    ${PROJECT_SOURCE_DIR}/programstreamer.cpp
+    ${PROJECT_SOURCE_DIR}/programstreamer.h
+    ${PROJECT_SOURCE_DIR}/cncprotocol.cpp)
