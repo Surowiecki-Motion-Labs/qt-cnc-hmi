@@ -29,6 +29,8 @@ set(PROJECT_SOURCES
         cmdscheduler.h
         programstreamer.cpp
         programstreamer.h
+        connectionmonitor.cpp
+        connectionmonitor.h
         mainwindow.cpp
         mainwindow_feed.cpp
         mainwindow.h

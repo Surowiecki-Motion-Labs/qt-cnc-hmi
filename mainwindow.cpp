@@ -12,6 +12,7 @@ MainWindow::MainWindow( QWidget *parent)
     , m_statusTimer(new QTimer(this))
     , m_txScheduler(new CommandScheduler(this))
     , m_streamer(new ProgramStreamer(this))
+    , m_reconnectMonitor(new ConnectionMonitor(this))
     ,  m_maxLogLines(0)
     , m_serialBaudRate(115200)
     , m_statusPollIntervalMs( 100)
@@ -41,6 +42,7 @@ MainWindow::MainWindow( QWidget *parent)
     m_programLines.clear();
     m_programLoaded = false;
     m_pollingBlocked = false;
+    m_closingSerial = false;
 
     m_lastProgramState = "IDLE";
 
@@ -110,6 +112,10 @@ MainWindow::MainWindow( QWidget *parent)
 
     connect(m_serial, &QSerialPort::readyRead,
             this,  &MainWindow::onSerialReadyRead);
+    connect(m_serial, &QSerialPort::errorOccurred,
+            this, &MainWindow::onSerialError);
+    connect(m_reconnectMonitor, &ConnectionMonitor::reconnectRequested,
+            this, &MainWindow::attemptReconnect);
     connect(m_statusTimer, &QTimer::timeout,
             this, &MainWindow::pollStatus);
     connect(m_txScheduler, &CommandScheduler::commandReady,
