@@ -35,6 +35,7 @@ cncprotocol.h/.cpp          pure STATUS/RTSTATUS parsing and calculations (unit 
 uistate.h/.cpp              pure button-state logic per machine state (unit tested)
 cmdscheduler.h/.cpp         non-blocking FIFO command scheduler with per-command delay (unit tested)
 programstreamer.h/.cpp     pure program streaming state machine: initial chunk, refill, RUN resume, completion (unit tested)
+connectionmonitor.h/.cpp   pure serial reconnect policy: states, exponential backoff, manual cancel (unit tested)
 hmiversion.h.in             version header template generated from CMake
 tests/                      Qt Test suites (CTest)
 ```
@@ -57,8 +58,17 @@ RTSTATUS;
 VER;
 ```
 
-`RTSTATUS` responses may carry extra fields (e.g. `VER=1.3.0` reported by firmware 1.3.0);
-unknown keys are ignored by the HMI parser.
+`RTSTATUS` responses may carry extra fields (e.g. `VER=1.4.0` reported by firmware 1.4.0,
+`SPWM`/`SENA` spindle outputs); unknown keys are ignored by the HMI parser.
+
+## Connection Recovery
+
+When the serial port disappears (`QSerialPort::errorOccurred`), the HMI stops polling,
+clears the command scheduler, aborts streaming, resets JOG, closes the port and disables
+the controls instead of freezing. `ConnectionMonitor` automatically retries the same port
+with exponential backoff (500 ms up to 5 s). After reconnect the HMI requests fresh
+`STATUS;` + `RTSTATUS;` snapshots and never restarts the program automatically.
+A manual disconnect cancels pending reconnect attempts.
 
 ## Program Streaming
 
@@ -107,9 +117,9 @@ and must stay warning-free.
 
 ### Versioning
 
-The version lives in `CMakeLists.txt` (`project(HMI VERSION 1.2.0 ...)`), is generated into
+The version lives in `CMakeLists.txt` (`project(HMI VERSION 1.3.0 ...)`), is generated into
 `hmiversion.h` and shown in the window title and communication log.
-See [CHANGELOG.md](CHANGELOG.md); HMI 1.2.0 is meant to be used with firmware 1.3.0
+See [CHANGELOG.md](CHANGELOG.md); HMI 1.3.0 is meant to be used with firmware 1.4.0
 (and remains compatible with 1.1.x protocol).
 
 ## Related Repository

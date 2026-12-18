@@ -4,6 +4,19 @@ All notable changes to the Qt HMI are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-18
+
+### Added
+- Automatic serial reconnect (issue #6): pure `ConnectionMonitor` state machine
+  (`Disconnected / Connected / Reconnecting`) with exponential backoff 500 ms -> 1 s -> 2 s
+  -> 4 s -> 5 s (max 5 s), manual disconnect cancels retries, success resets backoff.
+- `MainWindow` handles `QSerialPort::errorOccurred` (`ResourceError`, `DeviceNotFoundError`,
+  `PermissionError`, `ReadError`, `WriteError`): stops polling, clears scheduler, aborts
+  streaming, resets JOG, closes the port and disables frozen controls, then retries the
+  same port automatically; after reconnect it resynchronises with `STATUS;` + `RTSTATUS;`
+  and never auto-runs the program.
+- Tests: `test_connectionmonitor` (9 cases); `ctest` now 8 suites.
+
 ## [1.2.0] - 2026-12-18
 
 ### Added
@@ -63,6 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `STATUS`/`RTSTATUS` polling, JOG mode (0.001-10 mm steps), feed/spindle override,
   logical spindle control, persistent `QSettings` and diagnostic log.
 
+[1.3.0]: https://github.com/Surowiecki-Motion-Labs/qt-cnc-hmi/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Surowiecki-Motion-Labs/qt-cnc-hmi/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Surowiecki-Motion-Labs/qt-cnc-hmi/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Surowiecki-Motion-Labs/qt-cnc-hmi/releases/tag/v1.0.0

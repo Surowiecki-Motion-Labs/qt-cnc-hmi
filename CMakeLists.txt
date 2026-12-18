@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(HMI VERSION 1.2.0 LANGUAGES CXX)
+project(HMI VERSION 1.3.0 LANGUAGES CXX)
 
 configure_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/hmiversion.h.in
@@ -29,6 +29,8 @@ set(PROJECT_SOURCES
         cmdscheduler.h
         programstreamer.cpp
         programstreamer.h
+        connectionmonitor.cpp
+        connectionmonitor.h
         mainwindow.cpp
         mainwindow_feed.cpp
         mainwindow.h

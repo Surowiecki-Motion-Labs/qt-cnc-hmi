@@ -10,6 +10,7 @@
 #include "cncprotocol.h"
 #include "cmdscheduler.h"
 #include "programstreamer.h"
+#include "connectionmonitor.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -44,6 +45,7 @@ private slots:
 
     void pollStatus();
     void onSerialReadyRead();
+    void onSerialError(QSerialPort::SerialPortError error);
     void onFeedOverrideChanged(int value);
 
     void toggleJogMode();
@@ -79,6 +81,11 @@ private:
     void updateButtonsForState(const QString &state);
     void updateJogUi();
     void updateStatusPollInterval();
+    bool openSerialConnection(const QString &portName);
+    void closeSerialConnection();
+    void handleUnexpectedDisconnect(const QString &reason);
+    void attemptReconnect(const QString &portName);
+    void requestStatusResync();
 
     void  sendFeedOverride(int percent) ;
     void sendPauseCommand();
@@ -95,6 +102,7 @@ private:
     QTimer *m_statusTimer;
     CommandScheduler *m_txScheduler;
     ProgramStreamer *m_streamer;
+    ConnectionMonitor *m_reconnectMonitor;
     QByteArray m_rxBuffer;
     int m_maxLogLines;
     int m_serialBaudRate;
@@ -103,6 +111,7 @@ private:
     QStringList m_programLines;
     bool m_programLoaded ;
     bool m_pollingBlocked;
+    bool m_closingSerial;
 
     int m_initialProgramChunkSize;
     int m_streamChunkSize;

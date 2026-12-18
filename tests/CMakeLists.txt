@@ -32,3 +32,6 @@ add_hmi_test(test_sim_streaming test_sim_streaming.cpp
     ${PROJECT_SOURCE_DIR}/programstreamer.cpp
     ${PROJECT_SOURCE_DIR}/programstreamer.h
     ${PROJECT_SOURCE_DIR}/cncprotocol.cpp)
+add_hmi_test(test_connectionmonitor test_connectionmonitor.cpp
+    ${PROJECT_SOURCE_DIR}/connectionmonitor.cpp
+    ${PROJECT_SOURCE_DIR}/connectionmonitor.h)

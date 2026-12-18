@@ -212,8 +212,9 @@ void  MainWindow::updateConnectionUi( bool connected)
             );
 
         m_spindleRunning = false;
-        m_lastBusy = false ;
+        m_lastBusy = false;
          m_lastProgramState = "IDLE" ;
+        updateButtonsForState(m_lastProgramState);
     }
 }
 
