@@ -37,6 +37,7 @@ void MainWindow::connectOrDisconnect()
     if  (m_serial->isOpen()) {
         m_statusTimer->stop( ) ;
         m_txScheduler->clear();
+        m_streamer->abort();
         m_serial->close();
          updateConnectionUi(false) ;
         appendLog("[APP] Rozłączono");
@@ -103,21 +104,24 @@ void MainWindow::sendManualCommand()
 }
 
 
+void MainWindow::updateStatusPollInterval()
+{
+    const int streamingInterval = (m_statusPollIntervalMs < 25) ? m_statusPollIntervalMs : 25;
+    m_statusTimer->setInterval(m_streamer->isStreaming() ? streamingInterval
+                                                         : m_statusPollIntervalMs);
+}
+
 void MainWindow::pollStatus()
 {
     if ( !m_serial->isOpen() || m_pollingBlocked || !m_txScheduler->isEmpty()) {
         return ;
     }
 
-     static bool sendRt = false;
+    static bool sendRt = false;
 
-    if (sendRt) {
-        sendLine("RTSTATUS; ");
-    } else {
-        sendLine("STATUS;");
-    }
-
-    sendRt =  !sendRt;
+    sendLine(cnc::nextStatusPollCommand(m_streamer->isStreaming(),
+                                        m_streamer->needsRefill(),
+                                        sendRt));
 }
 
 void MainWindow::onSerialReadyRead( )

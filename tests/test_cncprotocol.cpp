@@ -21,6 +21,7 @@ private slots:
     void computesJogFeed();
     void adjustsJogFeedForOverride_data();
     void adjustsJogFeedForOverride();
+    void pollCommandPrioritisesStatusDuringStreamingRefill();
 };
 
 void TestCncProtocol::parsesProgramStatusIdle()
@@ -214,6 +215,29 @@ void TestCncProtocol::adjustsJogFeedForOverride()
     QFETCH(int, expected);
 
     QCOMPARE(cnc::adjustJogFeedForOverride(feed, override), expected);
+}
+
+void TestCncProtocol::pollCommandPrioritisesStatusDuringStreamingRefill()
+{
+    bool toggle = false;
+
+    /* while streaming needs refill: always STATUS, RTSTATUS never chosen */
+    for (int i = 0; i < 6; ++i)
+    {
+        QCOMPARE(cnc::nextStatusPollCommand(true, true, toggle), QStringLiteral("STATUS;"));
+    }
+    QVERIFY(!toggle);
+
+    /* streaming with all lines already sent: alternates so RTSTATUS still updates */
+    QCOMPARE(cnc::nextStatusPollCommand(true, false, toggle), QStringLiteral("STATUS;"));
+    QCOMPARE(cnc::nextStatusPollCommand(true, false, toggle), QStringLiteral("RTSTATUS;"));
+    QCOMPARE(cnc::nextStatusPollCommand(true, false, toggle), QStringLiteral("STATUS;"));
+
+    /* idle: original alternating order STATUS -> RTSTATUS -> STATUS */
+    bool idleToggle = false;
+    QCOMPARE(cnc::nextStatusPollCommand(false, false, idleToggle), QStringLiteral("STATUS;"));
+    QCOMPARE(cnc::nextStatusPollCommand(false, false, idleToggle), QStringLiteral("RTSTATUS;"));
+    QCOMPARE(cnc::nextStatusPollCommand(false, false, idleToggle), QStringLiteral("STATUS;"));
 }
 
 QTEST_APPLESS_MAIN(TestCncProtocol)

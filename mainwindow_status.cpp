@@ -11,6 +11,8 @@ static  bool isJogProgramAck(const  QString &line )
 
 void MainWindow::handleResponseLine(const QString  &line)
 {
+    m_streamer->handleResponseLine(line);
+
     if (m_jogSequenceActive && ( line.startsWith("OK:") || line.startsWith("ERR:"))) {
         if (line.startsWith("OK:" )  &&  !isJogProgramAck(line)) {
               return;
@@ -92,31 +94,7 @@ void MainWindow::handleResponseLine(const QString  &line)
             }
         }
 
-        if (m_programStreamingActive && !freeSlots.isEmpty( )) {
-            bool ok = false;
-            const int freeValue = freeSlots.toInt(&ok);
-
-            if (ok && freeValue >= m_streamRefillThreshold && m_nextProgramLineToSend < m_programLines.size()) {
-                int sent = 0;
-                while (m_nextProgramLineToSend < m_programLines.size() &&
-                       sent < m_streamChunkSize &&
-                       sent < freeValue)
-                {
-                    m_txScheduler->enqueue("ADD:" + m_programLines[m_nextProgramLineToSend],
-                                           m_programAddDelayMs);
-                    m_nextProgramLineToSend++;
-                    sent++;
-                }
-
-                if (sent > 0) {
-                    if (state == "IDLE" && !m_lastBusy) {
-                        m_txScheduler->enqueue(QStringLiteral("RUN;"), 0);
-                        appendLog("[APP] Wznowiono streaming po opróżnieniu bufora STM32");
-                    }
-                    appendLog("[APP] Dosłano kolejną porcję: " + QString::number(sent) + " linii");
-                }
-            }
-        }
+        m_streamer->handleStatus(programStatus);
 
          return;
     }
@@ -382,13 +360,4 @@ void MainWindow::updateRtStatus(const QString &line)
     Q_UNUSED(rt.feedBase);
 
     updateButtonsForState(m_lastProgramState);
-
-    if (m_programStreamingActive &&
-        m_lastProgramState == "IDLE" &&
-        !m_lastBusy &&
-        m_nextProgramLineToSend >= m_programLines.size())
-    {
-        m_programStreamingActive = false;
-        appendLog("[APP] Program zakończony");
-    }
 }

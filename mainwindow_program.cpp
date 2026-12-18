@@ -40,9 +40,8 @@ void MainWindow::loadProgramFile( )
         }
     }
 
-    m_nextProgramLineToSend  = 0;
+    m_streamer->setProgram(m_programLines);
     m_programLoaded = !m_programLines.isEmpty();
-    m_programStreamingActive = false;
 
     appendLog("[APP] Wczytano plik: " + path);
     appendLog("[APP] Liczba linii programu: "  + QString::number(m_programLines.size()));
@@ -54,9 +53,8 @@ void MainWindow::clearProgramText()
     ui->labelProgramNameValue->setText("brak");
 
     m_programLines.clear();
-    m_nextProgramLineToSend = 0;
-     m_programLoaded = false;
-    m_programStreamingActive = false;
+    m_streamer->clearProgram();
+    m_programLoaded = false;
 
     appendLog("[APP] Wyczyszczono edytor programu");
 }
@@ -69,24 +67,13 @@ void MainWindow::sendProgram()
     }
 
     m_txScheduler->clear();
-    m_programStreamingActive = false;
-    m_nextProgramLineToSend = 0;
-
-    m_txScheduler->enqueue(QStringLiteral("CLEAR;"), 20);
-
-    int queued = 0;
-    while (m_nextProgramLineToSend < m_programLines.size() &&
-           queued < m_initialProgramChunkSize)
-    {
-        m_txScheduler->enqueue("ADD:" + m_programLines[m_nextProgramLineToSend],
-                               m_programAddDelayMs);
-        m_nextProgramLineToSend++;
-        queued++;
-    }
-
-    appendLog("[APP]  Załadowano pierwszą porcję programu: " + QString::number(queued) + " linii");
-    appendLog("[APP] Pozostało do późniejszego dosłania: " +
-              QString::number(m_programLines.size() - m_nextProgramLineToSend));
+    m_streamer->configure(32,
+                          m_initialProgramChunkSize,
+                          m_streamChunkSize,
+                          m_streamRefillThreshold,
+                          m_programAddDelayMs);
+    m_streamer->setProgram(m_programLines);
+    m_streamer->uploadProgram();
 }
 
 void MainWindow::sendRun()
@@ -96,10 +83,15 @@ void MainWindow::sendRun()
         return;
     }
 
-    sendLine("RUN;");
-
     if (m_programLoaded) {
-        m_programStreamingActive = true;
+        m_streamer->configure(32,
+                              m_initialProgramChunkSize,
+                              m_streamChunkSize,
+                              m_streamRefillThreshold,
+                              m_programAddDelayMs);
+        m_streamer->beginRun();
+    } else {
+        sendLine("RUN;");
     }
 }
 
@@ -131,9 +123,9 @@ void MainWindow::sendResume()
 void MainWindow::sendStop()
 {
     m_txScheduler->clear();
+    m_streamer->abort();
     sendLine("STOP;");
 
-    m_programStreamingActive = false;
     m_spindleRunning = false;
     m_lastBusy = false;
     m_lastProgramState = "IDLE";

@@ -11,13 +11,14 @@ MainWindow::MainWindow( QWidget *parent)
     , m_serial(new QSerialPort(this))
     , m_statusTimer(new QTimer(this))
     , m_txScheduler(new CommandScheduler(this))
+    , m_streamer(new ProgramStreamer(this))
     ,  m_maxLogLines(0)
     , m_serialBaudRate(115200)
     , m_statusPollIntervalMs( 100)
     , m_initialProgramChunkSize(32)
-    , m_streamChunkSize(16)
-    , m_streamRefillThreshold(16)
-    , m_programAddDelayMs(8)
+    , m_streamChunkSize(32)
+    , m_streamRefillThreshold(1)
+    , m_programAddDelayMs(2)
     , m_lastFeedOverrideValue(100)
     , m_lastBusy(false)
     , m_baseSpindleRpm(12000)
@@ -38,15 +39,18 @@ MainWindow::MainWindow( QWidget *parent)
     appendLog(QStringLiteral("[APP] SML CNC HMI v") + QStringLiteral(HMI_VERSION_STRING));
 
     m_programLines.clear();
-    m_nextProgramLineToSend = 0;
-    m_programStreamingActive = false;
     m_programLoaded = false;
     m_pollingBlocked = false;
 
     m_lastProgramState = "IDLE";
 
     loadSettings();
-    m_statusTimer->setInterval(m_statusPollIntervalMs);
+    m_streamer->configure(32,
+                          m_initialProgramChunkSize,
+                          m_streamChunkSize,
+                          m_streamRefillThreshold,
+                          m_programAddDelayMs);
+    updateStatusPollInterval();
 
     ui->horizontalSliderFeedOverride->setMinimum(0);
     ui->horizontalSliderFeedOverride->setMaximum(150);
@@ -110,6 +114,16 @@ MainWindow::MainWindow( QWidget *parent)
             this, &MainWindow::pollStatus);
     connect(m_txScheduler, &CommandScheduler::commandReady,
             this, [this](const QString &line) { sendLine(line); });
+    connect(m_streamer, &ProgramStreamer::commandReady,
+            this, [this](const QString &line, int delayAfterMs) {
+                m_txScheduler->enqueue(line, delayAfterMs);
+            });
+    connect(m_streamer, &ProgramStreamer::logMessage,
+            this, [this](const QString &message) { appendLog(message); });
+    connect(m_streamer, &ProgramStreamer::streamingChanged,
+            this, [this](bool) { updateStatusPollInterval(); });
+    connect(m_streamer, &ProgramStreamer::finished,
+            this, [this]() { updateButtonsForState(m_lastProgramState); });
     connect(ui->horizontalSliderFeedOverride, &QSlider::valueChanged,
             this, &MainWindow::onFeedOverrideChanged);
 

@@ -177,4 +177,17 @@ int adjustJogFeedForOverride(int feedMmMin, int feedOverridePercent)
     return adjusted;
 }
 
+QString nextStatusPollCommand(bool streamingActive, bool refillNeeded, bool &toggleRt)
+{
+    if (streamingActive && refillNeeded)
+    {
+        return QStringLiteral("STATUS;");
+    }
+
+    const bool sendRt = toggleRt;
+    toggleRt = !toggleRt;
+
+    return sendRt ? QStringLiteral("RTSTATUS;") : QStringLiteral("STATUS;");
+}
+
 } // namespace cnc
