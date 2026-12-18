@@ -60,7 +60,7 @@ RTSTATUS;
 VER;
 ```
 
-`RTSTATUS` responses may carry extra fields (e.g. `VER=1.4.0` reported by firmware 1.4.0,
+`RTSTATUS` responses may carry extra fields (e.g. `VER=1.6.0` reported by firmware 1.6.0,
 `SPWM`/`SENA` spindle outputs); unknown keys are ignored by the HMI parser.
 
 ## Connection Recovery
@@ -99,7 +99,7 @@ transport test: 187.5 lines/s).
 
 Requirements:
 
-- Qt 6 with Widgets and SerialPort modules.
+- Qt 6 with Widgets, SerialPort and Network modules.
 - CMake.
 - C++17 compiler.
 
@@ -131,9 +131,9 @@ and must stay warning-free.
 
 ### Versioning
 
-The version lives in `CMakeLists.txt` (`project(HMI VERSION 1.3.0 ...)`), is generated into
+The version lives in `CMakeLists.txt` (`project(HMI VERSION 1.4.0 ...)`), is generated into
 `hmiversion.h` and shown in the window title and communication log.
-See [CHANGELOG.md](CHANGELOG.md); HMI 1.3.0 is meant to be used with firmware 1.4.0
+See [CHANGELOG.md](CHANGELOG.md); HMI 1.4.0 is meant to be used with firmware 1.6.0
 (and remains compatible with 1.1.x protocol).
 
 ## Related Repository

@@ -4,6 +4,30 @@ All notable changes to the Qt HMI are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-18
+
+### Added
+- Settings migration v1 -> v2 (`settingsmigration.h/.cpp`): legacy streaming defaults
+  (`addDelay` 8 -> 2 ms, `chunk` 16 -> 32, `refill` 16 -> 1) are remapped once while
+  custom values are preserved; migration state persisted under `app/settingsVersion`.
+- Hardware status UI: `RTSTATUS` parser decodes `SPWM` (PWM duty), `SENA` (spindle relay)
+  and `FLT` (fault source bitmask: E-stop, ALARM X/Y/Z, LIMIT X/Y/Z, HOMING);
+  `formatSpindleHardware()` / `faultMaskToString()` helpers and new labels
+  `labelSpindleHwValue` and `labelFaultValue` in the main window.
+- Transport abstraction (`HmiTransport`): unified `readyRead`/`errorOccurred` interface
+  over `QSerialPort` and `QTcpSocket` (`tcp://host:port`), so automatic reconnect works
+  for both COM ports and the firmware simulator bridge. The port list includes
+  `tcp://127.0.0.1:5555` (`cnc-sim --tcp 5555`); machine state persists across
+  reconnects.
+- Tests: `test_settingsmigration`, `test_hmitransport` (TCP roundtrip/error/reconnect),
+  extended `test_cncprotocol`; optional real simulator bridge test `test_sim_bridge`
+  when `CNC_SIM_EXE` is set; `ctest` now 11 suites.
+
+### Changed
+- `MainWindow` uses `HmiTransport` instead of `QSerialPort` directly; CMake requires
+  Qt Network in addition to Widgets and SerialPort.
+- README documents the TCP simulator bridge and hardware status fields.
+
 ## [1.3.0] - 2026-12-18
 
 ### Added
@@ -76,6 +100,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `STATUS`/`RTSTATUS` polling, JOG mode (0.001-10 mm steps), feed/spindle override,
   logical spindle control, persistent `QSettings` and diagnostic log.
 
+[1.4.0]: https://github.com/Surowiecki-Motion-Labs/qt-cnc-hmi/releases/tag/v1.4.0
 [1.3.0]: https://github.com/Surowiecki-Motion-Labs/qt-cnc-hmi/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Surowiecki-Motion-Labs/qt-cnc-hmi/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Surowiecki-Motion-Labs/qt-cnc-hmi/releases/tag/v1.1.0
