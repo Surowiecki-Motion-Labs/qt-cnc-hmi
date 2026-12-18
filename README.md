@@ -36,6 +36,8 @@ uistate.h/.cpp              pure button-state logic per machine state (unit test
 cmdscheduler.h/.cpp         non-blocking FIFO command scheduler with per-command delay (unit tested)
 programstreamer.h/.cpp     pure program streaming state machine: initial chunk, refill, RUN resume, completion (unit tested)
 connectionmonitor.h/.cpp   pure serial reconnect policy: states, exponential backoff, manual cancel (unit tested)
+settingsmigration.h/.cpp   legacy QSettings streaming defaults migration (unit tested)
+hmitransport.h/.cpp        unified COM / TCP simulator bridge transport (unit tested)
 hmiversion.h.in             version header template generated from CMake
 tests/                      Qt Test suites (CTest)
 ```
@@ -69,6 +71,18 @@ the controls instead of freezing. `ConnectionMonitor` automatically retries the 
 with exponential backoff (500 ms up to 5 s). After reconnect the HMI requests fresh
 `STATUS;` + `RTSTATUS;` snapshots and never restarts the program automatically.
 A manual disconnect cancels pending reconnect attempts.
+
+The port list contains a **`tcp://127.0.0.1:5555`** bridge entry. Start the firmware
+simulator with `cnc-sim --tcp 5555`, select this entry in the HMI and connect: the same
+protocol runs over TCP, state persists across disconnects, and HMI reconnect can be tested
+without hardware. The simulator bridge uses the same reconnect state machine as a COM port.
+
+## Hardware status in the UI
+
+`RTSTATUS` fields `SPWM`/`SENA` are shown under the spindle controls as PWM duty and relay
+state; `FLT` is decoded into human-readable fault sources (`ESTOP`, `ALARM_X/Y/Z`,
+`LIMIT_X/Y/Z`, `HOMING`) in the machine status panel. Legacy QSettings values from HMI
+<= 1.2 (8 ms ADD delay, chunk/refill 16) are migrated once to the new streaming defaults.
 
 ## Program Streaming
 

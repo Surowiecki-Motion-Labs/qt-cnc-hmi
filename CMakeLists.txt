@@ -31,6 +31,10 @@ set(PROJECT_SOURCES
         programstreamer.h
         connectionmonitor.cpp
         connectionmonitor.h
+        settingsmigration.cpp
+        settingsmigration.h
+        hmitransport.cpp
+        hmitransport.h
         mainwindow.cpp
         mainwindow_feed.cpp
         mainwindow.h

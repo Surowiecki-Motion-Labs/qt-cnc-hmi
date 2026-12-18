@@ -6,6 +6,7 @@ function(add_hmi_test NAME SOURCE)
     target_link_libraries(${NAME} PRIVATE
         Qt${QT_VERSION_MAJOR}::Core
         Qt${QT_VERSION_MAJOR}::Network
+        Qt${QT_VERSION_MAJOR}::SerialPort
         Qt${QT_VERSION_MAJOR}::Test)
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(${NAME} PRIVATE -Wall -Wextra)

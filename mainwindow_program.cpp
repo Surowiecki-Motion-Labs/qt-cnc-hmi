@@ -78,7 +78,7 @@ void MainWindow::sendProgram()
 
 void MainWindow::sendRun()
 {
-    if (!m_serial->isOpen()) {
+    if (!m_transport->isOpen()) {
         appendLog("[APP] Port nie jest otwarty");
         return;
     }
@@ -97,7 +97,7 @@ void MainWindow::sendRun()
 
 void MainWindow::sendPause()
 {
-    if (!m_serial->isOpen()) {
+    if (!m_transport->isOpen()) {
         appendLog("[APP] Port nie jest otwarty");
         return;
     }
@@ -107,7 +107,7 @@ void MainWindow::sendPause()
 
 void MainWindow::sendResume()
 {
-    if (!m_serial->isOpen()) {
+    if (!m_transport->isOpen()) {
         appendLog("[APP] Port nie jest otwarty");
         return;
     }

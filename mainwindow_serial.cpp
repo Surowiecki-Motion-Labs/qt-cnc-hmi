@@ -16,6 +16,12 @@ void MainWindow::refreshPorts()
         ui->comboBoxPort->addItem(port.portName());
      }
 
+    /* TCP bridge to cnc-sim --tcp 5555 */
+    const QString simulatorBridge = QStringLiteral("tcp://127.0.0.1:5555");
+    if (ui->comboBoxPort->findText(simulatorBridge) < 0) {
+        ui->comboBoxPort->addItem(simulatorBridge);
+    }
+
     if (!currentText. isEmpty()) {
         const int index = ui->comboBoxPort-> findText(currentText);
         if (index >=  0) {
@@ -37,14 +43,23 @@ bool MainWindow::openSerialConnection(const QString &portName)
     m_txScheduler->clear();
     m_streamer->abort();
 
-    m_serial->setPortName(portName);
-    m_serial->setBaudRate(m_serialBaudRate);
-    m_serial->setDataBits(QSerialPort::Data8);
-    m_serial->setParity(QSerialPort::NoParity);
-    m_serial->setStopBits(QSerialPort::OneStop);
-    m_serial->setFlowControl(QSerialPort::NoFlowControl);
+    bool opened = false;
 
-    if (!m_serial->open(QIODevice::ReadWrite)) {
+    if (portName.startsWith(QStringLiteral("tcp://"))) {
+        const QString endpoint = portName.mid(6);
+        const int colon = endpoint.lastIndexOf(':');
+        if (colon > 0) {
+            bool ok = false;
+            const int port = endpoint.mid(colon + 1).toInt(&ok);
+            if (ok && port > 0 && port <= 65535) {
+                opened = m_transport->openTcp(endpoint.left(colon), (quint16)port);
+            }
+        }
+    } else {
+        opened = m_transport->openSerial(portName, m_transportBaudRate);
+    }
+
+    if (!opened) {
         return false;
     }
 
@@ -72,8 +87,8 @@ void MainWindow::closeSerialConnection()
         updateJogUi();
     }
 
-    if (m_serial->isOpen()) {
-        m_serial->close();
+    if (m_transport->isOpen()) {
+        m_transport->close();
     }
 
     m_closingSerial = false;
@@ -104,7 +119,7 @@ void MainWindow::handleUnexpectedDisconnect(const QString &reason)
 
 void MainWindow::attemptReconnect(const QString &portName)
 {
-    if (m_serial->isOpen()) {
+    if (m_transport->isOpen()) {
         m_reconnectMonitor->onReconnectSucceeded();
         return;
     }
@@ -123,7 +138,7 @@ void MainWindow::attemptReconnect(const QString &portName)
 
 void MainWindow::connectOrDisconnect()
 {
-    if  (m_serial->isOpen()) {
+    if  (m_transport->isOpen()) {
         m_reconnectMonitor->onManualDisconnected();
         closeSerialConnection();
         appendLog("[APP] Rozłączono");
@@ -137,7 +152,7 @@ void MainWindow::connectOrDisconnect()
     }
 
     if (!openSerialConnection(portName)) {
-        appendLog("[APP] Błąd połączenia: " + m_serial->errorString());
+        appendLog("[APP] Błąd połączenia: " + m_transport->errorString());
         updateConnectionUi(false);
         return;
     }
@@ -158,7 +173,7 @@ void MainWindow::onSerialError(QSerialPort::SerialPortError error)
         case QSerialPort::PermissionError:
         case QSerialPort::ReadError:
         case QSerialPort::WriteError:
-            handleUnexpectedDisconnect(m_serial->errorString());
+            handleUnexpectedDisconnect(m_transport->errorString());
             break;
         default:
             break;
@@ -210,7 +225,7 @@ void MainWindow::updateStatusPollInterval()
 
 void MainWindow::pollStatus()
 {
-    if ( !m_serial->isOpen() || m_pollingBlocked || !m_txScheduler->isEmpty()) {
+    if ( !m_transport->isOpen() || m_pollingBlocked || !m_txScheduler->isEmpty()) {
         return ;
     }
 
@@ -223,7 +238,7 @@ void MainWindow::pollStatus()
 
 void MainWindow::onSerialReadyRead( )
 {
-    m_rxBuffer += m_serial->readAll( );
+    m_rxBuffer += m_transport->readAll( );
 
     while (true ) {
         const int  newlineIndex = m_rxBuffer.indexOf('\n' );
@@ -247,7 +262,7 @@ void MainWindow::onSerialReadyRead( )
 
 void  MainWindow::sendLine( const QString  &line)
 {
-     if (!m_serial->isOpen()) {
+     if (!m_transport->isOpen()) {
          appendLog("[APP] Port nie jest otwarty");
         return;
     }
@@ -258,8 +273,8 @@ void  MainWindow::sendLine( const QString  &line)
     }
 
     const QByteArray data = out.toUtf8();
-    const qint64 written = m_serial->write(data);
-    m_serial->flush();
+    const qint64 written = m_transport->write(data);
+    m_transport->flush();
 
     if (written != data.size()) {
         appendLog("[APP] Nie wysłano całej komendy");

@@ -3,7 +3,7 @@
 
 void MainWindow::sendSpindleStart( )
 {
-    if (!m_serial->isOpen()) {
+    if (!m_transport->isOpen()) {
         appendLog("[APP] Port nie jest otwarty");
         return;
     }
@@ -15,7 +15,7 @@ void MainWindow::sendSpindleStart( )
 
 void MainWindow::sendSpindleStop()
 {
-     if (!m_serial->isOpen( ) ) {
+     if (!m_transport->isOpen( ) ) {
         appendLog("[APP] Port nie jest otwarty");
         return;
     }
@@ -34,7 +34,7 @@ int MainWindow::calculateEffectiveSpindleRpm(int percent)  const
 
 void MainWindow::sendSpindleOverridePercent ( int percent)
 {
-     if (!m_serial->isOpen()) {
+     if (!m_transport->isOpen()) {
         appendLog("[APP] Port nie jest otwarty") ;
         return;
      }
@@ -85,7 +85,7 @@ void  MainWindow::onSpindleRpmChanged(int value )
             .arg(calculateEffectiveSpindleRpm(snappedValue))
         );
 
-    if (!m_serial->isOpen( ) ) {
+    if (!m_transport->isOpen( ) ) {
         return;
     }
 

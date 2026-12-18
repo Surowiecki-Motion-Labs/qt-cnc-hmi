@@ -45,6 +45,14 @@ struct RtStatus
     bool hasSpindleDirCw = false;
     int spindleDirCw = 0;
 
+    bool hasSpindlePwm = false;
+    int spindlePwmPermille = 0;
+    bool hasSpindleEna = false;
+    int spindleEna = 0;
+
+    bool hasFaultMask = false;
+    int faultMask = 0;
+
     bool hasFeedBase = false;
     int feedBase = 0;
     bool hasFeedEffective = false;
@@ -76,6 +84,12 @@ int adjustJogFeedForOverride(int feedMmMin, int feedOverridePercent);
  * STATUS has priority (never RTSTATUS); otherwise STATUS/RTSTATUS alternate.
  */
 QString nextStatusPollCommand(bool streamingActive, bool refillNeeded, bool &toggleRt);
+
+/* Human readable names of FAULT_MASK bits (FLT=), e.g. "ESTOP, LIMIT_X". */
+QString faultMaskToString(int faultMask);
+
+/* Formats SPWM/SENA for the spindle hardware UI; empty if both are missing. */
+QString formatSpindleHardware(bool hasSpwm, int pwmPermille, bool hasEna, int ena);
 
 } // namespace cnc
 

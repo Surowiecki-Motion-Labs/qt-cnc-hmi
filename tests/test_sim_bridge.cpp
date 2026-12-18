@@ -18,22 +18,6 @@ private slots:
     void realSimulatorTcpBridgeAndReconnect();
 };
 
-static bool waitForReady(HmiTransport &transport, int timeoutMs = 2000)
-{
-    QElapsedTimer timer;
-    timer.start();
-    while (timer.elapsed() < timeoutMs)
-    {
-        QCoreApplication::processEvents();
-        if (!transport.readAll().isEmpty())
-        {
-            return true;
-        }
-        QTest::qWait(5);
-    }
-    return false;
-}
-
 static QByteArray exchange(HmiTransport &transport, const QByteArray &line, int timeoutMs = 2000)
 {
     QByteArray out;
