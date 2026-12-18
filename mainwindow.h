@@ -11,6 +11,7 @@
 #include "cmdscheduler.h"
 #include "programstreamer.h"
 #include "connectionmonitor.h"
+#include "hmitransport.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -98,14 +99,14 @@ private:
 
 private:
     Ui::MainWindow *ui;
-    QSerialPort *m_serial;
+    HmiTransport *m_transport;
     QTimer *m_statusTimer;
     CommandScheduler *m_txScheduler;
     ProgramStreamer *m_streamer;
     ConnectionMonitor *m_reconnectMonitor;
     QByteArray m_rxBuffer;
     int m_maxLogLines;
-    int m_serialBaudRate;
+    int m_transportBaudRate;
     int m_statusPollIntervalMs;
 
     QStringList m_programLines;

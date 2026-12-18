@@ -13,7 +13,7 @@ int MainWindow::calculateJogFeedForDistanceUm( int distanceUm) const
 
 void MainWindow::toggleJogMode()
 {
-    if (!m_serial->isOpen ()) {
+    if (!m_transport->isOpen ()) {
         appendLog("[APP] Port nie jest otwarty");
         return;
     }
@@ -93,7 +93,7 @@ void MainWindow::sendJogCommand(int dx_um, int dy_um, int dz_um)
     int distance_um;
     int jog_feed_mm_min;
 
-    if (!m_serial->isOpen()) {
+    if (!m_transport->isOpen()) {
         appendLog("[APP] Port nie jest otwarty");
         return;
     }
