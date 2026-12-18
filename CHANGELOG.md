@@ -4,6 +4,29 @@ All notable changes to the Qt HMI are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-18
+
+### Added
+- `ProgramStreamer` (`programstreamer.h/.cpp`): pure streaming state machine for the
+  32-line firmware program buffer — initial chunk up to 32 lines, refill on every `STATUS`
+  using `FREE - pendingAdds` (stale snapshots cannot overfill), fill up to all free slots,
+  automatic `RUN` resume after `ADD` lines when the firmware drains to IDLE, `OK:RUN`
+  tracking (no premature completion on stale `IDLE`), ADD error handling and `abort()`.
+- `cnc::nextStatusPollCommand()` (`cncprotocol`): STATUS poll priority over RTSTATUS while
+  streaming still needs refill; alternating STATUS/RTSTATUS otherwise.
+- Tests: `test_programstreamer` (9 cases), `test_streamthroughput` (deterministic virtual
+  transport >=100 lines/s), `test_sim_streaming` (optional real `cnc-sim` measurement when
+  `CNC_SIM_EXE` is set), poll-priority cases in `test_cncprotocol`.
+
+### Changed
+- Streaming defaults: initial chunk 32, refill chunk 32, refill threshold 1, ADD delay
+  **2 ms** (was 8 ms), STATUS poll interval **25 ms** while streaming (was 100 ms alternating
+  with RTSTATUS), refill no longer waits for `FREE >= 16` or 200 ms.
+- MainWindow delegates program upload/streaming/completion to `ProgramStreamer`; settings
+  dialog and `QSettings` defaults updated.
+- Measured throughput: 187.5 lines/s with virtual transport; **141.5 lines/s** end-to-end
+  with real `cnc-sim` (301 lines, 0.05 mm @ F600, including 500 ms cold start).
+
 ## [1.1.0] - 2026-12-17
 
 ### Added
@@ -40,5 +63,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `STATUS`/`RTSTATUS` polling, JOG mode (0.001-10 mm steps), feed/spindle override,
   logical spindle control, persistent `QSettings` and diagnostic log.
 
+[1.2.0]: https://github.com/Surowiecki-Motion-Labs/qt-cnc-hmi/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Surowiecki-Motion-Labs/qt-cnc-hmi/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Surowiecki-Motion-Labs/qt-cnc-hmi/releases/tag/v1.0.0

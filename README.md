@@ -34,6 +34,7 @@ mainwindow_settings.cpp     settings dialog and persistent configuration
 cncprotocol.h/.cpp          pure STATUS/RTSTATUS parsing and calculations (unit tested)
 uistate.h/.cpp              pure button-state logic per machine state (unit tested)
 cmdscheduler.h/.cpp         non-blocking FIFO command scheduler with per-command delay (unit tested)
+programstreamer.h/.cpp     pure program streaming state machine: initial chunk, refill, RUN resume, completion (unit tested)
 hmiversion.h.in             version header template generated from CMake
 tests/                      Qt Test suites (CTest)
 ```
@@ -56,16 +57,19 @@ RTSTATUS;
 VER;
 ```
 
-`RTSTATUS` responses may carry extra fields (e.g. `VER=1.1.0` reported by firmware 1.1.0);
+`RTSTATUS` responses may carry extra fields (e.g. `VER=1.3.0` reported by firmware 1.3.0);
 unknown keys are ignored by the HMI parser.
 
 ## Program Streaming
 
-The STM32 firmware contains a limited program buffer.
-The HMI sends an initial chunk of G-code lines and then periodically checks `STATUS`.
-When the firmware reports enough free slots, the HMI sends the next chunk of lines.
-
-This keeps the microcontroller memory usage small while still allowing long machining programs.
+The STM32 firmware contains a limited 32-line program buffer.
+The HMI sends an initial chunk of up to 32 lines, then refills on every `STATUS` report
+as soon as slots are free (`FREE minus pending ADD commands`). While streaming needs
+refilling, `STATUS` is polled every 25 ms with priority over `RTSTATUS`.
+`ADD` commands are paced at 2 ms by `CommandScheduler`; if the firmware buffer drains to
+`IDLE` while lines remain, the HMI queues the next `ADD` batch followed by `RUN`.
+Measured end-to-end throughput with the firmware simulator: **141.5 lines/s** (virtual
+transport test: 187.5 lines/s).
 
 ## Build
 
@@ -103,9 +107,10 @@ and must stay warning-free.
 
 ### Versioning
 
-The version lives in `CMakeLists.txt` (`project(HMI VERSION 1.1.0 ...)`), is generated into
+The version lives in `CMakeLists.txt` (`project(HMI VERSION 1.2.0 ...)`), is generated into
 `hmiversion.h` and shown in the window title and communication log.
-See [CHANGELOG.md](CHANGELOG.md); HMI 1.1.0 is meant to be used with firmware 1.1.0.
+See [CHANGELOG.md](CHANGELOG.md); HMI 1.2.0 is meant to be used with firmware 1.3.0
+(and remains compatible with 1.1.x protocol).
 
 ## Related Repository
 
