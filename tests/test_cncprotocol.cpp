@@ -22,6 +22,9 @@ private slots:
     void adjustsJogFeedForOverride_data();
     void adjustsJogFeedForOverride();
     void pollCommandPrioritisesStatusDuringStreamingRefill();
+    void parsesSpindleHardwareAndFaultMask();
+    void formatsFaultMaskAndSpindleHardware_data();
+    void formatsFaultMaskAndSpindleHardware();
 };
 
 void TestCncProtocol::parsesProgramStatusIdle()
@@ -238,6 +241,62 @@ void TestCncProtocol::pollCommandPrioritisesStatusDuringStreamingRefill()
     QCOMPARE(cnc::nextStatusPollCommand(false, false, idleToggle), QStringLiteral("STATUS;"));
     QCOMPARE(cnc::nextStatusPollCommand(false, false, idleToggle), QStringLiteral("RTSTATUS;"));
     QCOMPARE(cnc::nextStatusPollCommand(false, false, idleToggle), QStringLiteral("STATUS;"));
+}
+
+void TestCncProtocol::parsesSpindleHardwareAndFaultMask()
+{
+    cnc::RtStatus st;
+
+    const QString line = QStringLiteral(
+        "RTSTATUS:SPON=1;SBRPM=12000;SERPM=6000;SOVR=50;SDIR=1;"
+        "SPWM=300;SENA=1;BUSY=0;ALARM=1;ESTOP=0;FLT=20;VER=1.4.0");
+    QVERIFY(cnc::parseRtStatus(line, st));
+
+    QVERIFY(st.hasSpindlePwm);
+    QCOMPARE(st.spindlePwmPermille, 300);
+    QVERIFY(st.hasSpindleEna);
+    QCOMPARE(st.spindleEna, 1);
+    QVERIFY(st.hasFaultMask);
+    QCOMPARE(st.faultMask, 20);
+
+    /* old firmware without the new fields: flags stay false */
+    QVERIFY(cnc::parseRtStatus(QStringLiteral("RTSTATUS:SPON=0;BUSY=0;ALARM=0;ESTOP=0"), st));
+    QVERIFY(!st.hasSpindlePwm);
+    QVERIFY(!st.hasSpindleEna);
+    QVERIFY(!st.hasFaultMask);
+}
+
+void TestCncProtocol::formatsFaultMaskAndSpindleHardware_data()
+{
+    QTest::addColumn<int>("mask");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("none") << 0 << QString();
+    QTest::newRow("estop") << 1 << QStringLiteral("ESTOP");
+    QTest::newRow("alarm X") << 2 << QStringLiteral("ALARM_X");
+    QTest::newRow("alarm Y") << 4 << QStringLiteral("ALARM_Y");
+    QTest::newRow("alarm Z") << 8 << QStringLiteral("ALARM_Z");
+    QTest::newRow("limit X") << 16 << QStringLiteral("LIMIT_X");
+    QTest::newRow("limit Y") << 32 << QStringLiteral("LIMIT_Y");
+    QTest::newRow("limit Z") << 64 << QStringLiteral("LIMIT_Z");
+    QTest::newRow("homing") << 128 << QStringLiteral("HOMING");
+    QTest::newRow("combined") << 17 << QStringLiteral("ESTOP, LIMIT_X");
+    QTest::newRow("combined alarm+limit") << 36 << QStringLiteral("ALARM_Y, LIMIT_Y");
+    QTest::newRow("all") << 255
+                         << QStringLiteral("ESTOP, ALARM_X, ALARM_Y, ALARM_Z, LIMIT_X, LIMIT_Y, LIMIT_Z, HOMING");
+}
+
+void TestCncProtocol::formatsFaultMaskAndSpindleHardware()
+{
+    QFETCH(int, mask);
+    QFETCH(QString, expected);
+
+    QCOMPARE(cnc::faultMaskToString(mask), expected);
+
+    QCOMPARE(cnc::formatSpindleHardware(false, 0, false, 0), QString());
+    QCOMPARE(cnc::formatSpindleHardware(true, 300, true, 1), QStringLiteral("PWM 30.0% | ENA 1"));
+    QCOMPARE(cnc::formatSpindleHardware(true, 1000, false, 0), QStringLiteral("PWM 100.0%"));
+    QCOMPARE(cnc::formatSpindleHardware(false, 0, true, 0), QStringLiteral("ENA 0"));
 }
 
 QTEST_APPLESS_MAIN(TestCncProtocol)

@@ -3,7 +3,7 @@
 
 void MainWindow::sendFeedOverride(int percent)
 {
-    if (!m_serial->isOpen()) {
+    if (!m_transport->isOpen()) {
         appendLog("[APP] Port nie jest otwarty");
         return;
     }
@@ -21,7 +21,7 @@ void MainWindow::sendFeedOverride(int percent)
 
 void MainWindow::sendPauseCommand()
 {
-    if (!m_serial->isOpen()) {
+    if (!m_transport->isOpen()) {
         appendLog("[APP] Port nie jest otwarty");
         return; 
     }
@@ -31,7 +31,7 @@ void MainWindow::sendPauseCommand()
 
 void MainWindow::sendResumeCommand ()
 {
-    if (!m_serial->isOpen() ) {
+    if (!m_transport->isOpen() ) {
          appendLog("[APP] Port nie jest otwarty");
         return;
     }
@@ -63,7 +63,7 @@ void MainWindow::onFeedOverrideChanged( int value)
         ui->labelFeedOverrideValue->setText(QString("%1% ").arg(snappedValue));
     }
 
-     if (!m_serial->isOpen()) {
+     if (!m_transport->isOpen()) {
         m_lastFeedOverrideValue = snappedValue;
         return;
     }

@@ -92,6 +92,9 @@ bool parseRtStatus(const QString &line, RtStatus &out)
         else if (key == QLatin1String("SERPM")) { out.hasSpindleEffectiveRpm = true; out.spindleEffectiveRpm = static_cast<int>(value); }
         else if (key == QLatin1String("SOVR")) { out.hasSpindleOverridePercent = true; out.spindleOverridePercent = static_cast<int>(value); }
         else if (key == QLatin1String("SDIR")) { out.hasSpindleDirCw = true; out.spindleDirCw = static_cast<int>(value); }
+        else if (key == QLatin1String("SPWM")) { out.hasSpindlePwm = true; out.spindlePwmPermille = static_cast<int>(value); }
+        else if (key == QLatin1String("SENA")) { out.hasSpindleEna = true; out.spindleEna = static_cast<int>(value); }
+        else if (key == QLatin1String("FLT")) { out.hasFaultMask = true; out.faultMask = static_cast<int>(value); }
         else if (key == QLatin1String("BF")) { out.hasFeedBase = true; out.feedBase = static_cast<int>(value); }
         else if (key == QLatin1String("EF")) { out.hasFeedEffective = true; out.feedEffective = static_cast<int>(value); }
         else if (key == QLatin1String("FOVR")) { out.hasFeedOverridePercent = true; out.feedOverridePercent = static_cast<int>(value); }
@@ -188,6 +191,51 @@ QString nextStatusPollCommand(bool streamingActive, bool refillNeeded, bool &tog
     toggleRt = !toggleRt;
 
     return sendRt ? QStringLiteral("RTSTATUS;") : QStringLiteral("STATUS;");
+}
+
+QString faultMaskToString(int faultMask)
+{
+    static const struct
+    {
+        int bit;
+        const char *name;
+    } kSources[] = {
+        { 1 << 0, "ESTOP" },
+        { 1 << 1, "ALARM_X" },
+        { 1 << 2, "ALARM_Y" },
+        { 1 << 3, "ALARM_Z" },
+        { 1 << 4, "LIMIT_X" },
+        { 1 << 5, "LIMIT_Y" },
+        { 1 << 6, "LIMIT_Z" },
+        { 1 << 7, "HOMING" }
+    };
+
+    QStringList names;
+    for (const auto &source : kSources)
+    {
+        if ((faultMask & source.bit) != 0)
+        {
+            names.append(QString::fromLatin1(source.name));
+        }
+    }
+    return names.join(QStringLiteral(", "));
+}
+
+QString formatSpindleHardware(bool hasSpwm, int pwmPermille, bool hasEna, int ena)
+{
+    QStringList parts;
+
+    if (hasSpwm)
+    {
+        const double percent = static_cast<double>(pwmPermille) / 10.0;
+        parts.append(QStringLiteral("PWM %1%").arg(percent, 0, 'f', 1));
+    }
+    if (hasEna)
+    {
+        parts.append(QStringLiteral("ENA %1").arg(ena));
+    }
+
+    return parts.join(QStringLiteral(" | "));
 }
 
 } // namespace cnc

@@ -1,4 +1,5 @@
-   #include "mainwindow.h"
+#include "mainwindow.h"
+#include "settingsmigration.h"
 #include "./ui_mainwindow.h"
 
 #include <QComboBox>
@@ -27,13 +28,27 @@ void  MainWindow::loadSettings()
 {
      QSettings  settings("CNCController", "HMI" );
 
-    m_serialBaudRate  = settings.value("communication/baudRate", 115200).toInt();
+    m_transportBaudRate  = settings.value("communication/baudRate", 115200).toInt();
     m_statusPollIntervalMs= settings.value("communication/statusPollIntervalMs", 100).toInt();
 
-    m_initialProgramChunkSize =  settings.value("program/initialChunkSize", 32).toInt();
-    m_streamChunkSize = settings.value("program/streamChunkSize", 32).toInt();
-    m_streamRefillThreshold = settings.value("program/streamRefillThreshold", 1).toInt() ;
-    m_programAddDelayMs = settings.value("program/addDelayMs", 2).toInt();
+    const int settingsVersion = settings.value("app/settingsVersion", 1).toInt();
+
+    StreamSettings streamSettings;
+    streamSettings.initialChunkSize = settings.value("program/initialChunkSize", 32).toInt();
+    streamSettings.streamChunkSize = settings.value("program/streamChunkSize", 32).toInt();
+    streamSettings.streamRefillThreshold = settings.value("program/streamRefillThreshold", 1).toInt();
+    streamSettings.addDelayMs = settings.value("program/addDelayMs", 2).toInt();
+    streamSettings = migrateLegacyStreamSettings(settingsVersion, streamSettings);
+
+    m_initialProgramChunkSize = streamSettings.initialChunkSize;
+    m_streamChunkSize = streamSettings.streamChunkSize;
+    m_streamRefillThreshold = streamSettings.streamRefillThreshold;
+    m_programAddDelayMs = streamSettings.addDelayMs;
+
+    if (settingsVersion < kCurrentSettingsVersion)
+    {
+        settings.setValue("app/settingsVersion", kCurrentSettingsVersion);
+    }
 
     m_jogStepUm = settings.value("jog/defaultStepUm", 1000).toInt();
     m_jogMaxFeedMmMin = settings.value("jog/maxFeedMmMin", 100).toInt();
@@ -44,7 +59,7 @@ void  MainWindow::loadSettings()
 
     m_maxLogLines =  settings.value("log/maxLines", 0).toInt();
 
-    m_serialBaudRate = clampValue(m_serialBaudRate, 9600, 921600);
+    m_transportBaudRate = clampValue(m_transportBaudRate, 9600, 921600);
     m_statusPollIntervalMs = clampValue(m_statusPollIntervalMs, 20, 5000) ;
 
     m_initialProgramChunkSize = clampValue(m_initialProgramChunkSize, 1, 32) ; 
@@ -80,7 +95,8 @@ void MainWindow::saveSettings() const
 {
     QSettings settings("CNCController", "HMI" );
 
-    settings.setValue("communication/baudRate", m_serialBaudRate);
+    settings.setValue("app/settingsVersion", kCurrentSettingsVersion);
+    settings.setValue("communication/baudRate", m_transportBaudRate);
     settings.setValue( "communication/statusPollIntervalMs", m_statusPollIntervalMs);
 
     settings.setValue("program/initialChunkSize", m_initialProgramChunkSize);
@@ -113,7 +129,7 @@ void  MainWindow::openSettingsDialog( )
     auto *baudRateSpin = new QSpinBox(communicationPage);
     baudRateSpin->setRange(9600, 921600);
     baudRateSpin->setSingleStep(9600);
-    baudRateSpin->setValue(m_serialBaudRate) ;
+    baudRateSpin->setValue(m_transportBaudRate) ;
     communicationLayout->addRow("Predkosc portu COM:", baudRateSpin);
 
     auto *pollIntervalSpin = new QSpinBox(communicationPage) ;
@@ -221,9 +237,9 @@ void  MainWindow::openSettingsDialog( )
         return;
     }
 
-    const int previousBaudRate = m_serialBaudRate;
+    const int previousBaudRate = m_transportBaudRate;
 
-    m_serialBaudRate = baudRateSpin->value();
+    m_transportBaudRate = baudRateSpin->value();
      m_statusPollIntervalMs = pollIntervalSpin->value();
 
     m_initialProgramChunkSize = initialChunkSpin->value();
@@ -258,8 +274,8 @@ void  MainWindow::openSettingsDialog( )
                           m_programAddDelayMs);
     updateStatusPollInterval();
 
-    if (m_serial->isOpen() && previousBaudRate !=  m_serialBaudRate) {
-        m_serial->setBaudRate( m_serialBaudRate) ; 
+    if (m_transport->isOpen() && previousBaudRate !=  m_transportBaudRate) {
+        m_transport->setBaudRate( m_transportBaudRate) ; 
     }
 
     ui->labelSpindleRpmValue->setText(

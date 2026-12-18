@@ -133,7 +133,7 @@ void  MainWindow::updateConnectionUi( bool connected)
      if ( connected) {
         ui->labelConnectionStatusValue-> setText("Połączono");
          ui->pushButtonConnect->setText("Rozłącz");
-        ui->labelPortValue->setText(m_serial->portName());
+        ui->labelPortValue->setText(m_transport->portName());
 
         ui->horizontalSliderFeedOverride->setEnabled(true);
         ui->horizontalSliderSpindleRpm->setEnabled(true);
@@ -169,6 +169,8 @@ void  MainWindow::updateConnectionUi( bool connected)
      } else {
         ui->labelConnectionStatusValue->setText("Rozłączono");
         ui->pushButtonConnect->setText("Połącz");
+        ui->labelFaultValue->setText("-");
+        ui->labelSpindleHwValue->setText("PWM - | ENA -");
 
         if (ui->comboBoxPort->count() > 0 ) {
             ui->labelPortValue->setText(ui->comboBoxPort->currentText());
@@ -232,7 +234,7 @@ void  MainWindow::updateProgramStatus(const  QString &state, const QString &coun
 void MainWindow::updateButtonsForState(const QString &state)
 {
     UiStateInputs in;
-    in.connected = m_serial->isOpen();
+    in.connected = m_transport->isOpen();
     in.programState = state;
     in.motionActive = m_lastBusy;
     in.jogModeEnabled = m_jogModeEnabled;
@@ -284,6 +286,25 @@ void MainWindow::updateRtStatus(const QString &line)
     m_lastBusy = (rt.busy != 0);
     ui->labelAlarmValue->setText(QString::number(rt.alarm));
     ui->labelEstopValue->setText(QString::number(rt.estop));
+
+    if (rt.hasFaultMask)
+    {
+        QString faultText = QString::number(rt.faultMask);
+        const QString names = cnc::faultMaskToString(rt.faultMask);
+        if (!names.isEmpty())
+        {
+            faultText += QStringLiteral(" | ") + names;
+        }
+        ui->labelFaultValue->setText(faultText);
+    }
+    else
+    {
+        ui->labelFaultValue->setText("-");
+    }
+
+    const QString spindleHw = cnc::formatSpindleHardware(
+        rt.hasSpindlePwm, rt.spindlePwmPermille, rt.hasSpindleEna, rt.spindleEna);
+    ui->labelSpindleHwValue->setText(spindleHw.isEmpty() ? QStringLiteral("-") : spindleHw);
     ui->labelHomedXValue->setText(QString::number(rt.homedX));
     ui->labelHomedYValue->setText(QString::number(rt.homedY));
     ui->labelHomedZValue->setText(QString::number(rt.homedZ));

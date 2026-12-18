@@ -8,13 +8,13 @@
 MainWindow::MainWindow( QWidget *parent)
     : QMainWindow(parent)
     , ui(new  Ui::MainWindow)
-    , m_serial(new QSerialPort(this))
+    , m_transport(new HmiTransport(this))
     , m_statusTimer(new QTimer(this))
     , m_txScheduler(new CommandScheduler(this))
     , m_streamer(new ProgramStreamer(this))
     , m_reconnectMonitor(new ConnectionMonitor(this))
     ,  m_maxLogLines(0)
-    , m_serialBaudRate(115200)
+    , m_transportBaudRate(115200)
     , m_statusPollIntervalMs( 100)
     , m_initialProgramChunkSize(32)
     , m_streamChunkSize(32)
@@ -110,9 +110,9 @@ MainWindow::MainWindow( QWidget *parent)
     connect(ui->pushButtonJog, &QPushButton::clicked,
             this, &MainWindow::toggleJogMode);
 
-    connect(m_serial, &QSerialPort::readyRead,
+    connect(m_transport, &HmiTransport::readyRead,
             this,  &MainWindow::onSerialReadyRead);
-    connect(m_serial, &QSerialPort::errorOccurred,
+    connect(m_transport, &HmiTransport::errorOccurred,
             this, &MainWindow::onSerialError);
     connect(m_reconnectMonitor, &ConnectionMonitor::reconnectRequested,
             this, &MainWindow::attemptReconnect);
@@ -176,8 +176,8 @@ MainWindow::MainWindow( QWidget *parent)
 
 MainWindow::~MainWindow()
 {
-    if (m_serial->isOpen()) {
-         m_serial->close();
+    if (m_transport->isOpen()) {
+         m_transport->close();
     }
 
     delete ui;
