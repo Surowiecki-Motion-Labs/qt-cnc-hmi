@@ -27,6 +27,8 @@ set(PROJECT_SOURCES
         cncprotocol.h
         cmdscheduler.cpp
         cmdscheduler.h
+        programstreamer.cpp
+        programstreamer.h
         mainwindow.cpp
         mainwindow_feed.cpp
         mainwindow.h

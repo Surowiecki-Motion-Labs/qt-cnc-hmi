@@ -24,21 +24,19 @@ class TestProgramStreamer : public QObject
     Q_OBJECT
 
 private:
-    static QList<EmittedCommand> attach(ProgramStreamer &streamer,
-                                        QSignalSpy &finished,
-                                        QSignalSpy &streamingChanged)
+    static void attach(ProgramStreamer &streamer, QList<EmittedCommand> *commands)
     {
-        QList<EmittedCommand> commands;
         QObject::connect(&streamer, &ProgramStreamer::commandReady,
-                         [&commands](const QString &line, int delayAfterMs) {
+                         [commands](const QString &line, int delayAfterMs) {
+                             if (commands == nullptr)
+                             {
+                                 return;
+                             }
                              EmittedCommand c;
                              c.line = line;
                              c.delayAfterMs = delayAfterMs;
-                             commands.append(c);
+                             commands->append(c);
                          });
-        Q_UNUSED(finished);
-        Q_UNUSED(streamingChanged);
-        return commands;
     }
 
 private slots:
@@ -73,7 +71,8 @@ void TestProgramStreamer::uploadEmitsClearAndInitialChunk()
     streamer.setProgram(makeLines(100));
     QSignalSpy finished(&streamer, &ProgramStreamer::finished);
     QSignalSpy streamingChanged(&streamer, &ProgramStreamer::streamingChanged);
-    const QList<EmittedCommand> commands = attach(streamer, finished, streamingChanged);
+    QList<EmittedCommand> commands;
+    attach(streamer, &commands);
 
     streamer.uploadProgram();
 
@@ -99,7 +98,8 @@ void TestProgramStreamer::refillUsesFreeSlotsMinusPendingAdds()
     streamer.setProgram(makeLines(100));
     QSignalSpy finished(&streamer, &ProgramStreamer::finished);
     QSignalSpy streamingChanged(&streamer, &ProgramStreamer::streamingChanged);
-    QList<EmittedCommand> commands = attach(streamer, finished, streamingChanged);
+    QList<EmittedCommand> commands;
+    attach(streamer, &commands);
 
     streamer.uploadProgram();
     commands.clear();
@@ -165,7 +165,8 @@ void TestProgramStreamer::refillRespectsChunkSizeAndThreshold()
     streamer.setProgram(makeLines(50));
     QSignalSpy finished(&streamer, &ProgramStreamer::finished);
     QSignalSpy streamingChanged(&streamer, &ProgramStreamer::streamingChanged);
-    QList<EmittedCommand> commands = attach(streamer, finished, streamingChanged);
+    QList<EmittedCommand> commands;
+    attach(streamer, &commands);
 
     streamer.uploadProgram();
     QCOMPARE(commands.size(), 9); /* CLEAR + 8 initial */
@@ -198,7 +199,8 @@ void TestProgramStreamer::idleWhileRemainingLinesResumesWithRunAfterAdds()
     streamer.setProgram(makeLines(40));
     QSignalSpy finished(&streamer, &ProgramStreamer::finished);
     QSignalSpy streamingChanged(&streamer, &ProgramStreamer::streamingChanged);
-    QList<EmittedCommand> commands = attach(streamer, finished, streamingChanged);
+    QList<EmittedCommand> commands;
+    attach(streamer, &commands);
 
     streamer.uploadProgram();
     for (int i = 0; i < 32; ++i)
@@ -256,7 +258,8 @@ void TestProgramStreamer::staleIdleBeforeRunDoesNotFinishOrDuplicateRun()
     streamer.setProgram(makeLines(32));
     QSignalSpy finished(&streamer, &ProgramStreamer::finished);
     QSignalSpy streamingChanged(&streamer, &ProgramStreamer::streamingChanged);
-    const QList<EmittedCommand> commands = attach(streamer, finished, streamingChanged);
+    QList<EmittedCommand> commands;
+    attach(streamer, &commands);
 
     streamer.uploadProgram();
     for (int i = 0; i < 32; ++i)
@@ -303,7 +306,7 @@ void TestProgramStreamer::finishOnlyAfterAllLinesAndRunObserved()
     streamer.setProgram(makeLines(40));
     QSignalSpy finished(&streamer, &ProgramStreamer::finished);
     QSignalSpy streamingChanged(&streamer, &ProgramStreamer::streamingChanged);
-    attach(streamer, finished, streamingChanged);
+    attach(streamer, nullptr);
 
     streamer.uploadProgram();
     for (int i = 0; i < 32; ++i)
@@ -344,7 +347,7 @@ void TestProgramStreamer::abortStopsStreamingAndClearsPending()
     streamer.setProgram(makeLines(100));
     QSignalSpy finished(&streamer, &ProgramStreamer::finished);
     QSignalSpy streamingChanged(&streamer, &ProgramStreamer::streamingChanged);
-    attach(streamer, finished, streamingChanged);
+    attach(streamer, nullptr);
 
     streamer.uploadProgram();
     streamer.beginRun();
@@ -363,7 +366,7 @@ void TestProgramStreamer::addErrorStopsStreaming()
     streamer.setProgram(makeLines(100));
     QSignalSpy finished(&streamer, &ProgramStreamer::finished);
     QSignalSpy streamingChanged(&streamer, &ProgramStreamer::streamingChanged);
-    attach(streamer, finished, streamingChanged);
+    attach(streamer, nullptr);
 
     streamer.uploadProgram();
     for (int i = 0; i < 32; ++i)

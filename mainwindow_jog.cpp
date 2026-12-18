@@ -150,8 +150,8 @@ void MainWindow::sendJogCommand(int dx_um, int dy_um, int dz_um)
 
     motionCmd += QString(" F%1;").arg(jog_feed_mm_min);
 
-    m_programStreamingActive = false;
-    m_nextProgramLineToSend = 0;
+    m_streamer->abort();
+    m_streamer->setProgram(m_programLines);
 
     m_txScheduler->clear();
     m_pollingBlocked = true;

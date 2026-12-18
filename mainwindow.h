@@ -9,6 +9,7 @@
 
 #include "cncprotocol.h"
 #include "cmdscheduler.h"
+#include "programstreamer.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -77,6 +78,7 @@ private:
     void updateRtStatus(const QString &line);
     void updateButtonsForState(const QString &state);
     void updateJogUi();
+    void updateStatusPollInterval();
 
     void  sendFeedOverride(int percent) ;
     void sendPauseCommand();
@@ -92,14 +94,13 @@ private:
     QSerialPort *m_serial;
     QTimer *m_statusTimer;
     CommandScheduler *m_txScheduler;
+    ProgramStreamer *m_streamer;
     QByteArray m_rxBuffer;
     int m_maxLogLines;
     int m_serialBaudRate;
     int m_statusPollIntervalMs;
 
     QStringList m_programLines;
-    int m_nextProgramLineToSend;
-    bool m_programStreamingActive;
     bool m_programLoaded ;
     bool m_pollingBlocked;
 

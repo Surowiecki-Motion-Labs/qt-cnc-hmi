@@ -71,6 +71,12 @@ int jogFeedMmMin(int distanceUm, int maxFeedMmMin);
 /* JOG feed compensation for the current feed override (FOVR) percent. */
 int adjustJogFeedForOverride(int feedMmMin, int feedOverridePercent);
 
+/*
+ * Picks the next status poll command. While streaming still needs refill
+ * STATUS has priority (never RTSTATUS); otherwise STATUS/RTSTATUS alternate.
+ */
+QString nextStatusPollCommand(bool streamingActive, bool refillNeeded, bool &toggleRt);
+
 } // namespace cnc
 
 #endif // CNCPROTOCOL_H

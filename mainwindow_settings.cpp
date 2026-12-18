@@ -31,9 +31,9 @@ void  MainWindow::loadSettings()
     m_statusPollIntervalMs= settings.value("communication/statusPollIntervalMs", 100).toInt();
 
     m_initialProgramChunkSize =  settings.value("program/initialChunkSize", 32).toInt();
-    m_streamChunkSize = settings.value("program/streamChunkSize", 16).toInt();
-    m_streamRefillThreshold = settings.value("program/streamRefillThreshold", 16).toInt() ;
-    m_programAddDelayMs = settings.value("program/addDelayMs", 8).toInt();
+    m_streamChunkSize = settings.value("program/streamChunkSize", 32).toInt();
+    m_streamRefillThreshold = settings.value("program/streamRefillThreshold", 1).toInt() ;
+    m_programAddDelayMs = settings.value("program/addDelayMs", 2).toInt();
 
     m_jogStepUm = settings.value("jog/defaultStepUm", 1000).toInt();
     m_jogMaxFeedMmMin = settings.value("jog/maxFeedMmMin", 100).toInt();
@@ -251,7 +251,12 @@ void  MainWindow::openSettingsDialog( )
 
      m_maxLogLines = logLinesSpin->value();
 
-    m_statusTimer->setInterval(m_statusPollIntervalMs );
+    m_streamer->configure(32,
+                          m_initialProgramChunkSize,
+                          m_streamChunkSize,
+                          m_streamRefillThreshold,
+                          m_programAddDelayMs);
+    updateStatusPollInterval();
 
     if (m_serial->isOpen() && previousBaudRate !=  m_serialBaudRate) {
         m_serial->setBaudRate( m_serialBaudRate) ; 
